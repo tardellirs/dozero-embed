@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dozero-embed"
+version = "1.2.0"
+description = "DoZero: tiny Portuguese embedding models (1.5M / 7.5M parameters) trained from scratch, with MaxSim and single-vector views"
+readme = "PACKAGE.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Tardelli Ronan Coelho Stekel" }]
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "numpy",
+    "transformers>=5.12,<6",
+    "sentence-transformers>=6.3",
+    "huggingface_hub",
+]
+keywords = ["embeddings", "portuguese", "semantic search", "colbert", "maxsim", "sentence-transformers"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Portuguese (Brazilian)",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/tardellirs/dozero-embed"
+Models = "https://huggingface.co/collections/tardellirs/dozero-tiny-portuguese-embeddings-6b15d36c1921e6cad792ff42"
+Demo = "https://huggingface.co/spaces/tardellirs/DoZero"
+
+[project.scripts]
+dozero = "dozero.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

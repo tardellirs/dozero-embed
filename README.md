@@ -42,7 +42,24 @@ size-vs-quality Pareto frontier.
 
 <div align="center"><img src="cards/assets/mteb_br_pareto.png" alt="MTEB-BR Pareto frontier before and after DoZero" width="760"></div>
 
-## Use the models
+## Quick start (pip)
+
+```bash
+pip install git+https://github.com/tardellirs/dozero-embed
+```
+
+```python
+from dozero import DoZero
+
+m = DoZero("7.5M")   # or "1.5M"
+m.similarity("O Banco Central manteve a taxa Selic.", "A taxa básica de juros não mudou.")
+m.search("onde tomar vacina contra gripe", ["A vacina da gripe está nos postos de saúde.", "O time venceu no domingo."], top_k=1)
+```
+
+Also from the terminal: `dozero search "consulta" docs.txt`, `dozero similarity "A" "B"`, `dozero encode textos.txt -o emb.npy`.
+See [PACKAGE.md](PACKAGE.md).
+
+## Use the models with sentence-transformers
 
 ```python
 from sentence_transformers import SentenceTransformer, MultiVectorEncoder  # sentence-transformers >= 6
@@ -118,7 +135,8 @@ Both training sets are public, so you can skip the expensive steps (the 8B teach
 | `pipeline/6_eval/` | MTEB-BR (single vector and MaxSim), external dev set, macro score |
 | `pipeline/7_export/` | sentence-transformers export, ONNX export, CPU benchmark, mteb `ModelMeta` |
 | `cards/` | Model-card and Pareto-chart generators |
-| `tests/` | CPU test of filtering and mining on synthetic data |
+| `src/dozero/` | the `dozero` package: `DoZero` class (encode, similarity, search, index) and the `dozero` command |
+| `tests/` | CPU test of filtering and mining on synthetic data; package tests |
 
 ## Requirements
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0 (2026-12-06)
+
+- **`dozero` package.** Install with `pip install git+https://github.com/tardellirs/dozero-embed`.
+  - **API:** the `DoZero` class has `encode` (single vector, normalized), `similarity`, `search` (MaxSim or single vector),
+    `index` (embed the documents once, search many times) and `encode_queries` / `encode_documents` (MaxSim token vectors).
+    It hides the two model branches, `trust_remote_code` and the MaxSim scoring.
+  - **CLI:** the `dozero` command has `search`, `similarity` and `encode`.
+  - **Tests:** tested with transformers 5.23 and 5.26.
+
 ## v1.1.0 (2026-12-06)
 
 - **Faster CPU inference.** In PyTorch on CPU, a mixture-of-experts layer that gets a call with ≥ 384 tokens now computes
