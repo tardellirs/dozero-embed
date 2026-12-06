@@ -34,5 +34,38 @@ def test_all():
     assert q[0].shape == (32, 128) and len(d) == 3 and d[0].shape[1] == 128
 
 
+
+def _raises(exc, fn, *a, **k):
+    try:
+        fn(*a, **k)
+    except exc:
+        return True
+    raise AssertionError(f"{fn.__name__} did not raise {exc.__name__}")
+
+
+def test_review_fixes():
+    import os, tempfile
+    from dozero import Index
+    assert _resolve("1,5M") == MODELS["1.5M"] and _resolve("1.5") == MODELS["1.5M"]
+    assert _resolve("someone/model-1.5M") == "someone/model-1.5M"  # not hijacked by the alias
+    with tempfile.TemporaryDirectory() as d:
+        local = os.path.join(d, "x-7.5M"); os.makedirs(local)
+        assert _resolve(local) == local
+    _raises(TypeError, _resolve, 15)
+    m = DoZero("1.5M", device="cpu")
+    assert m.encode([]).shape == (0, 128)
+    _raises(TypeError, m.search, "vacina", "A vacina da gripe")  # docs as a string
+    idx = m.index(DOCS + ["", "   "])
+    hits = idx.search("vacina", top_k=10)
+    assert len(hits) == 3 and all(h.text.strip() for h in hits)  # blank documents never returned
+    _raises(ValueError, idx.search, "vacina", top_k=0)
+    with tempfile.TemporaryDirectory() as d:
+        for view in ("maxsim", "single"):
+            ix = m.index(DOCS, view=view); f = os.path.join(d, f"i_{view}.npz"); ix.save(f)
+            back = Index.load(f, m)
+            a, b = ix.search("imposto de renda", top_k=3), back.search("imposto de renda", top_k=3)
+            assert [h.index for h in a] == [h.index for h in b] and abs(a[0].score - b[0].score) < 1e-2
+
+
 if __name__ == "__main__":
-    test_resolve(); test_all(); print("ok")
+    test_resolve(); test_all(); test_review_fixes(); print("ok")

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]  # PEP 639 license expression + license-files
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,11 +12,10 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Tardelli Ronan Coelho Stekel" }]
 requires-python = ">=3.10"
 dependencies = [
-    "torch>=2.4",
+    "torch>=2.6",
     "numpy",
     "transformers>=5.12,<6",
     "sentence-transformers>=6.3",
-    "huggingface_hub",
 ]
 keywords = ["embeddings", "portuguese", "semantic search", "colbert", "maxsim", "sentence-transformers"]
 classifiers = [

@@ -1,0 +1,4 @@
+torch>=2.6
+numpy
+transformers<6,>=5.12
+sentence-transformers>=6.3

@@ -1,0 +1,17 @@
+LICENSE
+NOTICE
+PACKAGE.md
+README.md
+pyproject.toml
+src/dozero/__init__.py
+src/dozero/__main__.py
+src/dozero/cli.py
+src/dozero/model.py
+src/dozero_embed.egg-info/PKG-INFO
+src/dozero_embed.egg-info/SOURCES.txt
+src/dozero_embed.egg-info/dependency_links.txt
+src/dozero_embed.egg-info/entry_points.txt
+src/dozero_embed.egg-info/requires.txt
+src/dozero_embed.egg-info/top_level.txt
+tests/test_filter_and_mine.py
+tests/test_package.py

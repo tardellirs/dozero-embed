@@ -1,0 +1,597 @@
+diff --git a/gguf-py/gguf/constants.py b/gguf-py/gguf/constants.py
+index 16ee0e6..d742226 100644
+--- a/gguf-py/gguf/constants.py
++++ b/gguf-py/gguf/constants.py
+@@ -634,6 +634,7 @@ class MODEL_ARCH(IntEnum):
+     JINA_BERT_V2     = auto()
+     JINA_BERT_V3     = auto()
+     EUROBERT         = auto()
++    DOZERO           = auto()
+     BLOOM            = auto()
+     STABLELM         = auto()
+     QWEN             = auto()
+@@ -1668,6 +1669,7 @@ MODEL_ARCH_NAMES: dict[MODEL_ARCH, str] = {
+     MODEL_ARCH.JINA_BERT_V2:     "jina-bert-v2",
+     MODEL_ARCH.JINA_BERT_V3:     "jina-bert-v3",
+     MODEL_ARCH.EUROBERT:         "eurobert",
++    MODEL_ARCH.DOZERO:           "dozero",
+     MODEL_ARCH.BLOOM:            "bloom",
+     MODEL_ARCH.STABLELM:         "stablelm",
+     MODEL_ARCH.QWEN:             "qwen",
+@@ -3330,6 +3332,23 @@ MODEL_TENSORS: dict[MODEL_ARCH, list[MODEL_TENSOR]] = {
+         MODEL_TENSOR.FFN_UP,
+         MODEL_TENSOR.FFN_DOWN,
+     ],
++    MODEL_ARCH.DOZERO: [
++        MODEL_TENSOR.TOKEN_EMBD,
++        MODEL_TENSOR.OUTPUT_NORM,
++        MODEL_TENSOR.ATTN_NORM,
++        MODEL_TENSOR.ATTN_Q,
++        MODEL_TENSOR.ATTN_K,
++        MODEL_TENSOR.ATTN_V,
++        MODEL_TENSOR.ATTN_OUT,
++        MODEL_TENSOR.FFN_NORM,
++        MODEL_TENSOR.FFN_GATE_INP,
++        MODEL_TENSOR.FFN_GATE_EXP,
++        MODEL_TENSOR.FFN_DOWN_EXP,
++        MODEL_TENSOR.FFN_UP_EXP,
++        MODEL_TENSOR.FFN_GATE_SHEXP,
++        MODEL_TENSOR.FFN_DOWN_SHEXP,
++        MODEL_TENSOR.FFN_UP_SHEXP,
++    ],
+     MODEL_ARCH.MPT: [
+         MODEL_TENSOR.TOKEN_EMBD,
+         MODEL_TENSOR.OUTPUT_NORM,
+diff --git a/src/llama-arch.cpp b/src/llama-arch.cpp
+index 7ce297e..fe62a4a 100644
+--- a/src/llama-arch.cpp
++++ b/src/llama-arch.cpp
+@@ -28,6 +28,7 @@ static const std::map<llm_arch, const char *> LLM_ARCH_NAMES = {
+     { LLM_ARCH_JINA_BERT_V2,     "jina-bert-v2"     },
+     { LLM_ARCH_JINA_BERT_V3,     "jina-bert-v3"     },
+     { LLM_ARCH_EUROBERT,         "eurobert"         },
++    { LLM_ARCH_DOZERO,           "dozero"           },
+     { LLM_ARCH_BLOOM,            "bloom"            },
+     { LLM_ARCH_STABLELM,         "stablelm"         },
+     { LLM_ARCH_QWEN,             "qwen"             },
+diff --git a/src/llama-arch.h b/src/llama-arch.h
+index 9e7eb99..7f0ee74 100644
+--- a/src/llama-arch.h
++++ b/src/llama-arch.h
+@@ -32,6 +32,7 @@ enum llm_arch {
+     LLM_ARCH_JINA_BERT_V2,
+     LLM_ARCH_JINA_BERT_V3,
+     LLM_ARCH_EUROBERT,
++    LLM_ARCH_DOZERO,
+     LLM_ARCH_BLOOM,
+     LLM_ARCH_STABLELM,
+     LLM_ARCH_QWEN,
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index e14fd2a..c28c156 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -2703,6 +2703,14 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+                     cur = ggml_gelu(ctx0, cur);
+                     cb(cur, "ffn_moe_gelu", il);
+                 } break;
++            case LLM_FFN_GELU_ERF:
++                if (has_gate) {
++                    cur = ggml_geglu_erf_split(ctx0, cur, up);
++                    cb(cur, "ffn_moe_geglu_erf", il);
++                } else {
++                    cur = ggml_gelu_erf(ctx0, cur);
++                    cb(cur, "ffn_moe_gelu_erf", il);
++                } break;
+             case LLM_FFN_SWIGLU_OAI_MOE:
+                 {
+                     // TODO: move to hparams?
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 83c9f94..63b8e0c 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -85,6 +85,8 @@ static llama_model * llama_model_mapping(llm_arch arch, const llama_model_params
+             return new llama_model_neo_bert(params);
+         case LLM_ARCH_EUROBERT:
+             return new llama_model_eurobert(params);
++        case LLM_ARCH_DOZERO:
++            return new llama_model_dozero(params);
+         case LLM_ARCH_BLOOM:
+             return new llama_model_bloom(params);
+         case LLM_ARCH_MPT:
+@@ -3069,6 +3071,7 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+         case LLM_ARCH_NOMIC_BERT_MOE:
+         case LLM_ARCH_NEO_BERT:
+         case LLM_ARCH_EUROBERT:
++        case LLM_ARCH_DOZERO:
+         case LLM_ARCH_WAVTOKENIZER_DEC:
+         case LLM_ARCH_MODERN_BERT:
+         case LLM_ARCH_GEMMA_EMBEDDING:
+@@ -3918,6 +3921,7 @@ llama_rope_type llama_model_rope_type(const llama_model * model) {
+         case LLM_ARCH_NOMIC_BERT:
+         case LLM_ARCH_NOMIC_BERT_MOE:
+         case LLM_ARCH_EUROBERT:
++        case LLM_ARCH_DOZERO:
+         case LLM_ARCH_STABLELM:
+         case LLM_ARCH_BITNET:
+         case LLM_ARCH_QWEN:
+diff --git a/src/llama-vocab.cpp b/src/llama-vocab.cpp
+index 8b93566..cf91931 100644
+--- a/src/llama-vocab.cpp
++++ b/src/llama-vocab.cpp
+@@ -1086,8 +1086,13 @@ struct llm_tokenizer_ugm_session {
+         if (vocab.get_normalizer_opts().nfc) {
+             try {
+                 std::string canonical;
++                const bool lower = vocab.get_normalizer_opts().ugm_lowercase;
+                 for (const uint32_t cpt : unicode_cpts_normalize_nfc(unicode_cpts_from_utf8(text))) {
+-                    canonical += unicode_cpt_to_utf8(cpt);
++                    if (lower && unicode_cpt_flags_from_cpt(cpt).is_whitespace) {
++                        canonical += ' ';
++                    } else {
++                        canonical += unicode_cpt_to_utf8(lower ? unicode_tolower(cpt) : cpt);
++                    }
+                 }
+                 normalize(canonical, &normalized);
+             } catch (const std::invalid_argument &) {
+@@ -3032,6 +3037,13 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
+         ml.get_key(LLM_KV_TOKENIZER_NORMALIZER_LOWERCASE,     normalizer_opts.lowercase,     false);
+         normalizer_opts.strip_accents = normalizer_opts.lowercase;
+         ml.get_key(LLM_KV_TOKENIZER_NORMALIZER_STRIP_ACCENTS, normalizer_opts.strip_accents, false);
++        if (type == LLAMA_VOCAB_TYPE_UGM) {
++            // the default of 'lowercase' is true (WPM); UGM lowercases only when the key is present
++            bool ugm_lowercase = false;
++            if (ml.get_key(LLM_KV_TOKENIZER_NORMALIZER_LOWERCASE, ugm_lowercase, false)) {
++                normalizer_opts.ugm_lowercase = ugm_lowercase;
++            }
++        }
+ 
+         {
+             std::string scheme;
+diff --git a/src/llama-vocab.h b/src/llama-vocab.h
+index b3e8cd7..1299204 100644
+--- a/src/llama-vocab.h
++++ b/src/llama-vocab.h
+@@ -101,6 +101,7 @@ struct llama_vocab {
+         bool nfc           = false;
+         bool lowercase     = true;
+         bool strip_accents = true;
++        bool ugm_lowercase = false; // UGM only: lowercase + treat any unicode whitespace as a separator
+         // TODO: clean_text, handle_chinese_chars
+     };
+ 
+diff --git a/src/models/dozero.cpp b/src/models/dozero.cpp
+new file mode 100644
+index 0000000..165ad0a
+--- /dev/null
++++ b/src/models/dozero.cpp
+@@ -0,0 +1,158 @@
++#include "models.h"
++
++// DoZero (MoEdernBERT-style) text encoder:
++//   tok_embd (hash embedding baked to a plain table) -> n_layer x [pre-RMSNorm GQA attention with RoPE (non-causal),
++//   pre-RMSNorm MoE FFN (softmax router, top-k renormalized, GEGLU-erf experts) + one always-on shared GEGLU-erf expert]
++//   -> RMSNorm
++
++void llama_model_dozero::load_arch_hparams(llama_model_loader & ml) {
++    ml.get_key_or_arr(LLM_KV_EXPERT_FEED_FORWARD_LENGTH, hparams.n_ff_exp_arr, hparams.n_layer_all, false);
++    ml.get_key(LLM_KV_EXPERT_SHARED_FEED_FORWARD_LENGTH, hparams.n_ff_shexp, false);
++
++    ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, hparams.f_norm_rms_eps);
++
++    type = LLM_TYPE_UNKNOWN;
++}
++
++void llama_model_dozero::load_arch_tensors(llama_model_loader &) {
++    LLAMA_LOAD_LOCALS;
++
++    if (n_expert == 0) {
++        throw std::runtime_error("n_expert must be > 0 for DOZERO");
++    }
++    if (n_expert_used == 0) {
++        throw std::runtime_error("n_expert_used must be > 0 for DOZERO");
++    }
++
++    tok_embd = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), {n_embd, n_vocab}, 0);
++
++    output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), {n_embd}, 0);
++
++    for (int i = 0; i < n_layer; ++i) {
++        auto & layer = layers[i];
++
++        layer.attn_norm = create_tensor(tn(LLM_TENSOR_ATTN_NORM, "weight", i), {n_embd}, 0);
++
++        create_tensor_qkv(layer, i, n_embd, n_embd, n_embd_gqa, n_embd_gqa, 0);
++        layer.wo = create_tensor(tn(LLM_TENSOR_ATTN_OUT, "weight", i), {n_embd, n_embd}, 0);
++
++        layer.ffn_norm = create_tensor(tn(LLM_TENSOR_FFN_NORM, "weight", i), {n_embd}, 0);
++
++        // routed experts
++        const int64_t n_ff_exp = hparams.n_ff_exp() ? hparams.n_ff_exp() : n_ff;
++
++        layer.ffn_gate_inp  = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP,  "weight", i), {  n_embd, n_expert}, 0);
++        layer.ffn_gate_exps = create_tensor(tn(LLM_TENSOR_FFN_GATE_EXPS, "weight", i), {  n_embd, n_ff_exp, n_expert}, 0);
++        layer.ffn_down_exps = create_tensor(tn(LLM_TENSOR_FFN_DOWN_EXPS, "weight", i), {n_ff_exp,   n_embd, n_expert}, 0);
++        layer.ffn_up_exps   = create_tensor(tn(LLM_TENSOR_FFN_UP_EXPS,   "weight", i), {  n_embd, n_ff_exp, n_expert}, 0);
++
++        // shared expert (always on, no gate scalar)
++        const int64_t n_ff_shexp = hparams.n_ff_shexp ? hparams.n_ff_shexp : n_ff;
++
++        layer.ffn_gate_shexp = create_tensor(tn(LLM_TENSOR_FFN_GATE_SHEXP, "weight", i), {    n_embd, n_ff_shexp}, 0);
++        layer.ffn_down_shexp = create_tensor(tn(LLM_TENSOR_FFN_DOWN_SHEXP, "weight", i), {n_ff_shexp,     n_embd}, 0);
++        layer.ffn_up_shexp   = create_tensor(tn(LLM_TENSOR_FFN_UP_SHEXP,   "weight", i), {    n_embd, n_ff_shexp}, 0);
++    }
++}
++
++std::unique_ptr<llm_graph_context> llama_model_dozero::build_arch_graph(const llm_graph_params & params) const {
++    return std::make_unique<graph>(params);
++}
++
++llama_model_dozero::graph::graph(const llm_graph_params & params) : llm_graph_context(params) {
++    const int64_t n_embd_head = hparams.n_embd_head_v();
++
++    GGML_ASSERT(n_embd_head == hparams.n_embd_head_k());
++
++    ggml_tensor * cur;
++    ggml_tensor * inpL;
++    ggml_tensor * inp_pos = build_inp_pos();
++
++    inpL = build_inp_embd(model.tok_embd);
++    cb(inpL, "inp_embd", -1);
++
++    auto * inp_attn = build_attn_inp_no_cache();
++
++    ggml_tensor * inp_out_ids = build_inp_out_ids();
++
++    for (int il = 0; il < n_layer; ++il) {
++        cur = build_norm(inpL,
++                model.layers[il].attn_norm, NULL,
++                LLM_NORM_RMS, il);
++        cb(cur, "attn_norm", il);
++
++        {
++            auto [Qcur, Kcur, Vcur] = build_qkv(model.layers[il], cur,
++                    n_embd_head, n_head, n_head_kv, il);
++
++            Qcur = build_rope(Qcur, inp_pos, il);
++            Kcur = build_rope(Kcur, inp_pos, il);
++
++            cb(Qcur, "Qcur", il);
++            cb(Kcur, "Kcur", il);
++            cb(Vcur, "Vcur", il);
++
++            cur = build_attn(inp_attn,
++                    model.layers[il].wo, nullptr,
++                    Qcur, Kcur, Vcur, nullptr, nullptr, nullptr, 1.0f/sqrtf(float(n_embd_head)), il);
++            cb(cur, "kqv_out", il);
++        }
++
++        if (il == n_layer - 1 && inp_out_ids) {
++            cur  = ggml_get_rows(ctx0,  cur, inp_out_ids);
++            inpL = ggml_get_rows(ctx0, inpL, inp_out_ids);
++        }
++
++        cur = ggml_add(ctx0, cur, inpL);
++
++        ggml_tensor * ffn_inp = cur;
++        cb(ffn_inp, "ffn_inp", il);
++
++        cur = build_norm(ffn_inp,
++                model.layers[il].ffn_norm, NULL,
++                LLM_NORM_RMS, il);
++        cb(cur, "ffn_norm", il);
++
++        // routed experts: softmax(router) -> top-k -> weights renormalized to sum 1
++        ggml_tensor * moe_out =
++            build_moe_ffn(cur,
++                    model.layers[il].ffn_gate_inp,
++                    model.layers[il].ffn_up_exps,
++                    model.layers[il].ffn_gate_exps,
++                    model.layers[il].ffn_down_exps,
++                    nullptr,
++                    n_expert, n_expert_used,
++                    LLM_FFN_GELU_ERF, true,
++                    1.0f,
++                    LLAMA_EXPERT_GATING_FUNC_TYPE_SOFTMAX,
++                    il);
++        cb(moe_out, "ffn_moe_out", il);
++
++        // shared expert: down(gelu_erf(gate(x)) * up(x)), added as is
++        {
++            ggml_tensor * ffn_shexp = build_ffn(cur,
++                    model.layers[il].ffn_up_shexp,   NULL,
++                    model.layers[il].ffn_gate_shexp, NULL,
++                    model.layers[il].ffn_down_shexp, NULL,
++                    NULL,
++                    LLM_FFN_GELU_ERF, LLM_FFN_PAR, il);
++            cb(ffn_shexp, "ffn_shexp", il);
++
++            moe_out = ggml_add(ctx0, moe_out, ffn_shexp);
++            cb(moe_out, "ffn_out", il);
++        }
++
++        cur = ggml_add(ctx0, moe_out, ffn_inp);
++
++        // input for next layer
++        inpL = cur;
++    }
++    cur = inpL;
++
++    cur = build_norm(cur,
++            model.output_norm, NULL,
++            LLM_NORM_RMS, -1);
++
++    cb(cur, "result_embd", -1);
++    res->t_embd = cur;
++}
+diff --git a/src/models/models.h b/src/models/models.h
+index ebb1f21..da92e72 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -407,6 +407,18 @@ struct llama_model_eurobert : public llama_model_base {
+     std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
+ };
+ 
++struct llama_model_dozero : public llama_model_base {
++    llama_model_dozero(const struct llama_model_params & params) : llama_model_base(params) {}
++    void load_arch_hparams(llama_model_loader & ml) override;
++    void load_arch_tensors(llama_model_loader & ml) override;
++
++    struct graph : public llm_graph_context {
++        graph(const llm_graph_params & params);
++    };
++
++    std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
++};
++
+ struct llama_model_bloom : public llama_model_base {
+     llama_model_bloom(const struct llama_model_params & params) : llama_model_base(params) {}
+     void load_arch_hparams(llama_model_loader & ml) override;
+diff --git a/tests/test-llama-archs.cpp b/tests/test-llama-archs.cpp
+index 479b5d2..edea3fa 100644
+--- a/tests/test-llama-archs.cpp
++++ b/tests/test-llama-archs.cpp
+@@ -1306,7 +1306,7 @@ static bool arch_supported(const llm_arch arch) {
+         return false; // FIXME RWKV models hang indefinitely.
+     }
+     if (arch == LLM_ARCH_BERT || arch == LLM_ARCH_MODERN_BERT || arch == LLM_ARCH_NOMIC_BERT || arch == LLM_ARCH_NOMIC_BERT_MOE ||
+-            arch == LLM_ARCH_NEO_BERT || arch == LLM_ARCH_JINA_BERT_V2 || arch == LLM_ARCH_JINA_BERT_V3 || arch == LLM_ARCH_EUROBERT) {
++            arch == LLM_ARCH_NEO_BERT || arch == LLM_ARCH_JINA_BERT_V2 || arch == LLM_ARCH_JINA_BERT_V3 || arch == LLM_ARCH_EUROBERT || arch == LLM_ARCH_DOZERO) {
+         return false; // TODO vocab
+     }
+     if (arch == LLM_ARCH_KOKORO || arch == LLM_ARCH_TINY_VOCA) {
+diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
+index 57d53df..7f039ec 100644
+--- a/tools/CMakeLists.txt
++++ b/tools/CMakeLists.txt
+@@ -28,6 +28,7 @@ else()
+         add_subdirectory(server)
+     endif()
+     add_subdirectory(tokenize)
++    add_subdirectory(dozero-embed)
+     add_subdirectory(tts)
+     add_subdirectory(mtmd)
+     if (GGML_RPC)
+diff --git a/tools/dozero-embed/CMakeLists.txt b/tools/dozero-embed/CMakeLists.txt
+new file mode 100644
+index 0000000..eda2953
+--- /dev/null
++++ b/tools/dozero-embed/CMakeLists.txt
+@@ -0,0 +1,5 @@
++set(TARGET llama-dozero-embed)
++add_executable(${TARGET} dozero-embed.cpp)
++install(TARGETS ${TARGET} RUNTIME)
++target_link_libraries(${TARGET} PRIVATE llama-common llama ${CMAKE_THREAD_LIBS_INIT})
++target_compile_features(${TARGET} PRIVATE cxx_std_17)
+diff --git a/tools/dozero-embed/dozero-embed.cpp b/tools/dozero-embed/dozero-embed.cpp
+new file mode 100644
+index 0000000..2d8c31d
+--- /dev/null
++++ b/tools/dozero-embed/dozero-embed.cpp
+@@ -0,0 +1,207 @@
++// Minimal batch embedder used for the DoZero parity / speed tests.
++//   llama-dozero-embed -m model.gguf -f texts.txt [-o out.bin] [--ids ids.txt] [--dump-ids ids_out.txt]
++//                      [-t threads] [-b seqs_per_batch] [-w workers] [--reps n] [--no-normalize] [--pooling mean|none]
++// texts.txt: one text per line. --ids: one line of space-separated token ids per text (skips the llama.cpp tokenizer).
++// out.bin: float32 [n_texts, n_embd] (pooled) -- or, with --pooling none, the per-token rows of all texts concatenated.
++#include "common.h"
++#include "llama.h"
++
++#include <chrono>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <fstream>
++#include <sstream>
++#include <string>
++#include <thread>
++#include <vector>
++
++typedef std::vector<llama_token> toks;
++
++static double now() {
++    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++struct job {
++    llama_model * model;
++    const std::vector<std::string> * texts;
++    const std::vector<toks> * ids_in; // optional
++    std::vector<toks> * ids_out;
++    std::vector<std::vector<float>> * out; // one vector per text
++    size_t begin, end;
++    int n_threads, n_seq, pooling;
++    bool normalize;
++    double t_tok = 0, t_enc = 0;
++    bool ok = true;
++};
++
++static void run(job * j) {
++    const llama_vocab * vocab = llama_model_get_vocab(j->model);
++    const int n_embd = llama_model_n_embd_out(j->model);
++    const int n_ctx_train = llama_model_n_ctx_train(j->model);
++
++    // tokenize
++    double t0 = now();
++    for (size_t i = j->begin; i < j->end; i++) {
++        toks t = j->ids_in ? (*j->ids_in)[i] : common_tokenize(vocab, (*j->texts)[i], true, false);
++        if ((int) t.size() > n_ctx_train) {
++            t.resize(n_ctx_train);
++        }
++        (*j->ids_out)[i] = t;
++    }
++    j->t_tok = now() - t0;
++
++    llama_context_params cp = llama_context_default_params();
++    cp.n_ctx           = n_ctx_train * j->n_seq;
++    cp.n_batch         = cp.n_ctx;
++    cp.n_ubatch        = cp.n_ctx;
++    cp.n_seq_max       = j->n_seq;
++    cp.n_threads       = j->n_threads;
++    cp.n_threads_batch = j->n_threads;
++    cp.embeddings      = true;
++    cp.pooling_type    = (enum llama_pooling_type) j->pooling;
++    cp.kv_unified      = true;
++    llama_context * ctx = llama_init_from_model(j->model, cp);
++    if (!ctx) { j->ok = false; return; }
++
++    t0 = now();
++    common_batch batch(ctx);
++    size_t i = j->begin;
++    while (i < j->end) {
++        batch.clear();
++        size_t b0 = i;
++        for (int s = 0; s < j->n_seq && i < j->end; s++, i++) {
++            const toks & t = (*j->ids_out)[i];
++            for (size_t p = 0; p < t.size(); p++) {
++                batch.add(t[p], (llama_pos) p, (llama_seq_id) s, true);
++            }
++        }
++        if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) < 0) { j->ok = false; break; }
++        int row = 0;
++        for (size_t k = b0; k < i; k++) {
++            std::vector<float> & o = (*j->out)[k];
++            if (j->pooling == LLAMA_POOLING_TYPE_NONE) {
++                const size_t n = (*j->ids_out)[k].size();
++                o.resize(n * n_embd);
++                for (size_t p = 0; p < n; p++, row++) {
++                    memcpy(o.data() + p * n_embd, llama_get_embeddings_ith(ctx, row), n_embd * sizeof(float));
++                }
++            } else {
++                const float * e = llama_get_embeddings_seq(ctx, (llama_seq_id) (k - b0));
++                if (!e) { j->ok = false; break; }
++                o.assign(e, e + n_embd);
++                if (j->normalize) {
++                    double s = 0;
++                    for (float v : o) s += (double) v * v;
++                    const float inv = s > 0 ? (float) (1.0 / sqrt(s)) : 0.0f;
++                    for (float & v : o) v *= inv;
++                }
++            }
++        }
++    }
++    j->t_enc = now() - t0;
++    llama_free(ctx);
++}
++
++int main(int argc, char ** argv) {
++    std::string model_path, in_path, out_path, ids_path, dump_ids_path, pooling = "mean";
++    int n_threads = 4, n_seq = 1, n_workers = 1, reps = 1;
++    bool normalize = true;
++    for (int i = 1; i < argc; i++) {
++        std::string a = argv[i];
++        auto next = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); };
++        if      (a == "-m") model_path = next();
++        else if (a == "-f") in_path = next();
++        else if (a == "-o") out_path = next();
++        else if (a == "--ids") ids_path = next();
++        else if (a == "--dump-ids") dump_ids_path = next();
++        else if (a == "-t") n_threads = std::stoi(next());
++        else if (a == "-b") n_seq = std::stoi(next());
++        else if (a == "-w") n_workers = std::stoi(next());
++        else if (a == "--reps") reps = std::stoi(next());
++        else if (a == "--pooling") pooling = next();
++        else if (a == "--no-normalize") normalize = false;
++        else { fprintf(stderr, "unknown arg %s\n", a.c_str()); return 1; }
++    }
++
++    std::vector<std::string> texts;
++    std::vector<toks> ids_in;
++    {
++        std::ifstream f(ids_path.empty() ? in_path : ids_path);
++        if (!f) { fprintf(stderr, "cannot open input\n"); return 1; }
++        std::string line;
++        while (std::getline(f, line)) {
++            if (ids_path.empty()) {
++                texts.push_back(line);
++            } else {
++                std::istringstream ss(line);
++                toks t; int v;
++                while (ss >> v) t.push_back(v);
++                ids_in.push_back(t);
++                texts.push_back("");
++            }
++        }
++    }
++    const size_t n = texts.size();
++
++    llama_log_set([](enum ggml_log_level level, const char * text, void *) {
++        if (level >= GGML_LOG_LEVEL_ERROR) fputs(text, stderr);
++    }, nullptr);
++    llama_backend_init();
++
++    double t0 = now();
++    llama_model_params mp = llama_model_default_params();
++    mp.n_gpu_layers = 0;
++    llama_model * model = llama_model_load_from_file(model_path.c_str(), mp);
++    if (!model) { fprintf(stderr, "failed to load model\n"); return 1; }
++    const double t_load = now() - t0;
++
++    std::vector<toks> ids_out(n);
++    std::vector<std::vector<float>> out(n);
++    double best_wall = 1e30, best_tok = 0, best_enc = 0;
++    for (int r = 0; r < reps; r++) {
++        std::vector<job> jobs(n_workers);
++        std::vector<std::thread> th;
++        t0 = now();
++        for (int w = 0; w < n_workers; w++) {
++            jobs[w] = { model, &texts, ids_path.empty() ? nullptr : &ids_in, &ids_out, &out,
++                        n * w / n_workers, n * (w + 1) / n_workers, n_threads, n_seq,
++                        pooling == "none" ? LLAMA_POOLING_TYPE_NONE : LLAMA_POOLING_TYPE_MEAN, normalize };
++            th.emplace_back(run, &jobs[w]);
++        }
++        double tok = 0, enc = 0;
++        for (int w = 0; w < n_workers; w++) {
++            th[w].join();
++            if (!jobs[w].ok) { fprintf(stderr, "worker %d failed\n", w); return 1; }
++            tok += jobs[w].t_tok; enc += jobs[w].t_enc;
++        }
++        const double wall = now() - t0; // includes context creation + tokenization
++        if (wall < best_wall) { best_wall = wall; best_tok = tok / n_workers; best_enc = enc / n_workers; }
++    }
++
++    size_t n_tok = 0;
++    for (auto & t : ids_out) n_tok += t.size();
++
++    if (!dump_ids_path.empty()) {
++        FILE * f = fopen(dump_ids_path.c_str(), "w");
++        for (auto & t : ids_out) {
++            for (size_t k = 0; k < t.size(); k++) fprintf(f, k ? " %d" : "%d", t[k]);
++            fputc('\n', f);
++        }
++        fclose(f);
++    }
++    if (!out_path.empty()) {
++        FILE * f = fopen(out_path.c_str(), "wb");
++        for (auto & o : out) fwrite(o.data(), sizeof(float), o.size(), f);
++        fclose(f);
++    }
++
++    printf("{\"n_texts\": %zu, \"n_tokens\": %zu, \"n_embd\": %d, \"threads\": %d, \"batch_seqs\": %d, \"workers\": %d, "
++           "\"load_s\": %.4f, \"wall_s\": %.4f, \"tokenize_s\": %.4f, \"encode_s\": %.4f, \"texts_per_s\": %.2f}\n",
++           n, n_tok, llama_model_n_embd_out(model), n_threads, n_seq, n_workers,
++           t_load, best_wall, best_tok, best_enc, n / best_wall);
++
++    llama_model_free(model);
++    llama_backend_free();
++    return 0;
++}

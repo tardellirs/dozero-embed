@@ -7,7 +7,10 @@
     `index` (embed the documents once, search many times) and `encode_queries` / `encode_documents` (MaxSim token vectors).
     It hides the two model branches, `trust_remote_code` and the MaxSim scoring.
   - **CLI:** the `dozero` command has `search`, `similarity` and `encode`.
-  - **Tests:** tested with transformers 5.23 and 5.26.
+  - **Index files:** `index.save()` / `Index.load()` keep an embedded index on disk.
+  - **Checked against misuse:** blank documents are never returned, a string passed as `docs` raises an error,
+    a local single-vector copy is refused for MaxSim instead of silently scoring wrong, and the CLI gives clear errors.
+  - **Tests:** tested with transformers 5.12 to 5.26 and torch 2.6+, on Python 3.10 and 3.12.
 
 ## v1.1.0 (2026-12-06)
 

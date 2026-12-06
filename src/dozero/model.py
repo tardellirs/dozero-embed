@@ -23,13 +23,18 @@ VIEWS = ("maxsim", "single")
 
 
 def _resolve(model: str) -> str:
-    key = model.upper().replace("DOZERO-", "").replace("DOZERO", "").strip("-_ ")
+    if not isinstance(model, str):
+        raise TypeError(f"model must be a string such as '7.5M', not {type(model).__name__}")
+    if os.path.isdir(model):
+        return model  # a local directory always wins over an alias
+    key = model.strip().upper().replace(",", ".").replace(" ", "-")
     for size, repo in MODELS.items():
-        if key == size.upper() or key.endswith("-" + size.upper()) or model == repo:
+        # "1.5M", "1.5", "dozero-1.5m", "DoZero-Embed-PT-1.5M" and the official repo id (any case)
+        if key in (size, size[:-1], "DOZERO-" + size, "DOZERO-EMBED-PT-" + size, repo.upper()):
             return repo
-    if "/" in model or os.path.isdir(model):
-        return model  # another repo id or a local dir with the same layout
-    raise ValueError(f"unknown model {model!r}: use one of {list(MODELS)} or a repo id")
+    if "/" in model:
+        return model  # another repo id with the same two-branch layout
+    raise ValueError(f"unknown model {model!r}: use one of {list(MODELS)}, a Hub repo id or a local directory")
 
 
 def _as_list(texts: str | Iterable[str]) -> tuple[list[str], bool]:
@@ -61,9 +66,14 @@ class Index:
     def __init__(self, model: "DoZero", docs: Sequence[str], view: str, batch_size: int):
         if view not in VIEWS:
             raise ValueError(f"view must be one of {VIEWS}")
-        self.model, self.docs, self.view = model, list(docs), view
+        if isinstance(docs, str):
+            raise TypeError("docs must be a list of strings, not a single string (did you mean [docs]?)")
+        self.model, self.view = model, view
+        self.docs, _ = _as_list(docs)
         if not self.docs:
             raise ValueError("cannot index an empty list of documents")
+        # blank documents still get an embedding, and it scores higher than many real documents: never return them
+        self._blank = np.array([not d.strip() for d in self.docs])
         if view == "maxsim":
             embs = [torch.as_tensor(e, dtype=torch.float32) for e in model.encode_documents(self.docs, batch_size=batch_size)]
             self._tokens = torch.cat(embs)
@@ -73,6 +83,35 @@ class Index:
 
     def __len__(self) -> int:
         return len(self.docs)
+
+    def save(self, path: str) -> None:
+        """Save the embedded documents (and their texts) to one .npz file; reload with `Index.load(path)`."""
+        arrays = {"docs": np.array(self.docs, dtype=object), "view": np.array(self.view), "repo": np.array(self.model.repo),
+                  "blank": self._blank}
+        if self.view == "maxsim":
+            arrays.update(tokens=self._tokens.numpy().astype(np.float16), doc_of=self._doc_of.numpy())
+        else:
+            arrays.update(vectors=self._vectors.numpy())
+        np.savez_compressed(path, **arrays)
+
+    @classmethod
+    def load(cls, path: str, model: "DoZero | None" = None) -> "Index":
+        """Load an index saved with `save`. `model` defaults to the model that built it (queries must use the same model)."""
+        z = np.load(path, allow_pickle=True)
+        idx = cls.__new__(cls)
+        idx.model = model or DoZero(str(z["repo"]))
+        if idx.model.repo != str(z["repo"]):
+            raise ValueError(f"index was built with {str(z['repo'])!r}, not {idx.model.repo!r}")
+        idx.view, idx.docs, idx._blank = str(z["view"]), list(z["docs"]), z["blank"]
+        if idx.view == "maxsim":
+            idx._tokens = torch.from_numpy(z["tokens"].astype(np.float32))
+            idx._doc_of = torch.from_numpy(z["doc_of"])
+        else:
+            idx._vectors = torch.from_numpy(z["vectors"])
+        return idx
+
+    def __repr__(self) -> str:
+        return f"Index({len(self.docs)} docs, view={self.view!r}, model={self.model.repo!r})"
 
     def scores(self, query: str) -> np.ndarray:
         """Score of every indexed document for one query (higher is better)."""
@@ -86,11 +125,14 @@ class Index:
 
     def search(self, query: str | Iterable[str], top_k: int = 5) -> list[Hit] | list[list[Hit]]:
         """Top-k documents for a query (or a list of queries)."""
+        if not isinstance(top_k, int) or top_k < 1:
+            raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
         queries, single = _as_list(query)
         out = []
         for q in queries:
             s = self.scores(q)
-            order = np.argsort(-s)[: max(1, min(top_k, len(self.docs)))]
+            ranked = np.where(self._blank, -np.inf, s)
+            order = np.argsort(-ranked, kind="stable")[: min(top_k, int((~self._blank).sum()))]
             out.append([Hit(rank=r + 1, score=float(s[i]), index=int(i), text=self.docs[i]) for r, i in enumerate(order)])
         return out[0] if single else out
 
@@ -107,7 +149,7 @@ class DoZero:
     def __init__(self, model: str = "7.5M", device: str | None = None, threads: int | None = None):
         self.repo = _resolve(model)
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        if threads:
+        if threads:  # note: torch threads are process-wide, so this also affects other models in the process
             torch.set_num_threads(threads)
         self._sv = None
         self._mv = None
@@ -130,16 +172,26 @@ class DoZero:
         if self._mv is None:
             from sentence_transformers import MultiVectorEncoder
 
-            self._mv = MultiVectorEncoder(self.repo, trust_remote_code=True, device=self.device)
+            local = os.path.isdir(self.repo)
+            if local and not os.path.isdir(os.path.join(self.repo, "1_Dense")):
+                # without this, sentence-transformers "converts" the model with a random projection: wrong scores, no error
+                raise ValueError(f"{self.repo!r} has no MaxSim projection (1_Dense): it is a copy of the single-vector "
+                                 'branch. Use view="single", or download branch "main" (it serves both views).')
+            # an explicit revision also silences the transformers "new version of the code was downloaded" warning
+            self._mv = MultiVectorEncoder(self.repo, revision=None if local else "main", trust_remote_code=True,
+                                          device=self.device)
         return self._mv
 
     # ---- single vector ----
-    def encode(self, texts: str | Iterable[str], batch_size: int = 32, normalize: bool = True,
-               show_progress: bool = False) -> np.ndarray:
-        """Single-vector embeddings: shape (dim,) for one string, (n, dim) for a list. L2-normalized by default."""
+    def encode(self, texts: str | Iterable[str], batch_size: int = 32, show_progress: bool = False) -> np.ndarray:
+        """Single-vector embeddings, always L2-normalized: shape (dim,) for one string, (n, dim) for a list."""
         items, single = _as_list(texts)
-        emb = self.single_vector_model.encode(items, batch_size=batch_size, normalize_embeddings=normalize,
-                                              convert_to_numpy=True, show_progress_bar=show_progress)
+        model = self.single_vector_model
+        if not items:
+            dim = (getattr(model, "get_embedding_dimension", None) or model.get_sentence_embedding_dimension)()
+            return np.zeros((0, dim), dtype=np.float32)
+        emb = model.encode(items, batch_size=batch_size, normalize_embeddings=True, convert_to_numpy=True,
+                           show_progress_bar=show_progress)
         return emb[0] if single else emb
 
     def similarity(self, a: str | Iterable[str], b: str | Iterable[str]) -> float | np.ndarray:
