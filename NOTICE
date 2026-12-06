@@ -1,0 +1,14 @@
+DoZero
+Copyright 2026 Tardelli Ronan Coelho Stekel
+
+This product includes software developed by VAGO Solutions:
+  the MoEdernBERT encoder code (modeling/modeling_modernbert_hash_moe_v10.py, modeling/moe_triton.py
+  and their copies under configs/), from VAGOsolutions/SauerkrautLM-MoEdernColBERT-1.5M, licensed under Apache-2.0.
+  Modification: the "attn_moe" layer type is serialized as "moe" (the legacy name is still accepted).
+No pretrained weights from VAGO Solutions are part of the DoZero models; they were trained from random initialization.
+The Portuguese tokenizer (configs/*/tokenizer.json) was trained on FineWeb-2 text, using the tokenizer of
+SauerkrautLM-MoEdernColBERT-1.5M as the template for special tokens, pre-tokenizer, post-processor and decoder.
+
+Training data sources: FineWeb-2 (ODC-By 1.0) and ExtraGLUE (MIT).
+Teachers used for distillation: Qwen/Qwen3-Embedding-8B and VAGOsolutions/SauerkrautLM-MoEdernColBERT-27M.
+Synthetic queries generated with Qwen4-35B-A3B (Apache-2.0).

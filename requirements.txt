@@ -1,0 +1,15 @@
+# Main environment: data, teacher vectors, tokenizer, stage 1, evaluation, export.
+torch>=2.6
+transformers==5.23.*
+sentence-transformers>=6.3
+safetensors
+tokenizers
+huggingface_hub
+numpy
+datasets
+scikit-learn==1.6.1
+onnx
+onnxruntime
+matplotlib
+# mteb with the MTEB-BR tasks (open PR embeddings-benchmark/mteb#5936):
+mteb @ git+https://github.com/tardellirs/mteb.git@dataset/add-mteb-br

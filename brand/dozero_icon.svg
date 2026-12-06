@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DoZero icon">
+<title>DoZero icon</title>
+<rect width="512" height="512" rx="116" fill="#0A8F4A"/>
+<g transform="translate(256 256) scale(0.8) translate(-262 -256)">
+<mask id="b5l" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path d="M384 96 L140 420" fill="none" stroke="#000" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/></mask>
+<path d="M144 100 H238 A156 156 0 0 1 238 412 H144 Z" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linejoin="round" mask="url(#b5l)"/>
+<path d="M384 96 L140 420" fill="none" stroke="#FFD42A" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

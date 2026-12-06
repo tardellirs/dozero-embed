@@ -1,0 +1,9 @@
+# Second environment for pylate: calibrate_kd_temp.py, train_dual_view.py, dev_syn_eval.py.
+# pylate 1.6.0 pins sentence-transformers 5.3.0 / transformers <= 5.3.0, so it cannot share the main environment.
+torch>=2.6
+pylate==1.6.0
+sentence-transformers==5.3.0
+transformers==5.3.0
+safetensors
+huggingface_hub
+numpy

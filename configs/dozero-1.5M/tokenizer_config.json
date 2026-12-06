@@ -1,0 +1,11 @@
+{
+  "tokenizer_class": "PreTrainedTokenizerFast",
+  "model_max_length": 512,
+  "pad_token": "<pad>",
+  "unk_token": "<unk>",
+  "cls_token": "[CLS]",
+  "sep_token": "[SEP]",
+  "mask_token": "[MASK]",
+  "padding_side": "right",
+  "truncation_side": "right"
+}
