@@ -58,6 +58,8 @@ Speed on a small x86 cloud VM (AMD EPYC 7B12, 4 vCPUs, 16 GB), tokenization incl
   token instead of all 8 (since v1.1). That is ~2× faster than v1.0 and faster than ONNX, with identical outputs.
 - **One query at a time: ONNX Runtime has the lowest latency.** Both branches ship `onnx/model.onnx`, an fp32 export of
   the encoder whose outputs match PyTorch to 1e-5.
+- **llama.cpp:** GGUF files (F16, Q8_0) are in [{repo_name}-GGUF](https://huggingface.co/{repo}-GGUF). They need a
+  patched llama.cpp; the patch is on [GitHub](https://github.com/tardellirs/dozero-embed/tree/main/gguf).
 
 ```python
 import numpy as np, onnxruntime as ort
@@ -126,7 +128,7 @@ def card(k):
         badge("license", "Apache-2.0", "555"), badge("trained", "from scratch", ACCENT),
     ])
     t = m["types"]
-    onnx_section = ONNX_SECTION.format(e=m['epyc'], repo=m['repo'])
+    onnx_section = ONNX_SECTION.format(e=m['epyc'], repo=m['repo'], repo_name=m['repo'].split('/')[1])
     ab = "\n".join(f"| {a} | {b} |" for a, b in m["ablation"])
     return f"""{YAML}
 <div align="center">
@@ -167,6 +169,21 @@ def card(k):
 {m['pick']}
 
 ## Quick start
+
+**Easiest: the `dozero` package.** One install, both views, search included:
+
+```bash
+pip install git+https://github.com/tardellirs/dozero-embed
+```
+
+```python
+from dozero import DoZero
+m = DoZero("{m['params']}")
+m.similarity("O Banco Central manteve a taxa Selic.", "A taxa básica de juros não mudou.")
+m.search("onde tomar vacina contra gripe", ["A vacina da gripe está nos postos de saúde.", "O time venceu no domingo."], top_k=1)
+```
+
+There is also a `dozero` command (`dozero search "consulta" docs.txt`). With sentence-transformers directly:
 
 **Search (multi-vector, MaxSim)** lives on the `main` branch. It needs sentence-transformers ≥ 6:
 
