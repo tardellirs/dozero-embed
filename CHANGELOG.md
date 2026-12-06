@@ -11,6 +11,11 @@
   - **Checked against misuse:** blank documents are never returned, a string passed as `docs` raises an error,
     a local single-vector copy is refused for MaxSim instead of silently scoring wrong, and the CLI gives clear errors.
   - **Tests:** tested with transformers 5.12 to 5.26 and torch 2.6+, on Python 3.10 and 3.12.
+- **GGUF / llama.cpp.** The `gguf/` folder has:
+  - a patch adding a `dozero` architecture to llama.cpp (tag b13036), with exact-GELU MoE and Unigram tokenizer options;
+  - a converter and a parity check.
+  - The GGUF files (F16, Q8_0) are on the Hub as `tardellirs/DoZero-Embed-PT-{1.5M,7.5M}-GGUF`. F16 matches PyTorch with
+    cosine ≥ 0.9998, and `llama-server` serves `/v1/embeddings`.
 
 ## v1.1.0 (2026-12-06)
 

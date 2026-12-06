@@ -74,7 +74,9 @@ q = mv.encode_query(["Qual é a alíquota do ISS?"])
 d = mv.encode_document(["A alíquota do ISS varia de 2% a 5% conforme o município."])
 ```
 
-An ONNX export (`onnx/model.onnx`) is in both branches; see the model cards for an `onnxruntime` example. Since v1.1,
+An ONNX export (`onnx/model.onnx`) is in both branches; see the model cards for an `onnxruntime` example. GGUF files for
+a patched llama.cpp are in [DoZero-Embed-PT-1.5M-GGUF](https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M-GGUF) and
+[DoZero-Embed-PT-7.5M-GGUF](https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M-GGUF); see [gguf/](gguf/). Since v1.1,
 PyTorch CPU inference computes only the 2 selected experts per token for batches (~2× faster, identical outputs;
 see [CHANGELOG.md](CHANGELOG.md)).
 
@@ -134,6 +136,7 @@ Both training sets are public, so you can skip the expensive steps (the 8B teach
 | `pipeline/5_dual_view/` | KD-temperature calibration and stage 2 (`train_dual_view.py`) |
 | `pipeline/6_eval/` | MTEB-BR (single vector and MaxSim), external dev set, macro score |
 | `pipeline/7_export/` | sentence-transformers export, ONNX export, CPU benchmark, mteb `ModelMeta` |
+| `gguf/` | llama.cpp patch (`dozero` architecture), GGUF converter, parity check |
 | `cards/` | Model-card and Pareto-chart generators |
 | `src/dozero/` | the `dozero` package: `DoZero` class (encode, similarity, search, index) and the `dozero` command |
 | `tests/` | CPU test of filtering and mining on synthetic data; package tests |
