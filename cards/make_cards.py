@@ -17,8 +17,8 @@ M = {
         tasks=["43.4", "56.9", "19.6", "84.5", "46.6", "50.2", "39.5", "50.5"],
         speed="677", latency="0.8", stage1="44.6", brtax="19.6",
         epyc=("92", "126", "165", "207", "2.4", "1.4"),
-        pitch="The smallest DoZero: **48.6 on MTEB-BR with 1.5M parameters**, higher than every other model below 97M parameters "
-              "except its 7.5M sibling, and ~4× faster than it.",
+        pitch="The smallest DoZero: **48.6 on MTEB-BR with 1.5M parameters**. Scored as one model (MaxSim on the search tasks), "
+              "it beats every other model below 97M parameters except its 7.5M sibling, and it is ~4× faster than that sibling.",
         pick="Pick it for MaxSim search on CPU or small devices, or to index a lot of text fast.",
         ablation=[("Earlier recipe: 70k synthetic pairs, no hard negatives (different init)", "47.0"),
                   ("Same recipe, KD teacher MoEdernColBERT-1.5M", "48.5"),
@@ -32,8 +32,8 @@ M = {
         tasks=["46.5", "56.1", "20.0", "84.7", "48.4", "51.5", "41.6", "49.1"],
         speed="164", latency="2.9", stage1="46.8", brtax="20.0",
         epyc=("19", "22", "33", "38", "9.5", "8.2"),
-        pitch="The flagship DoZero: **50.0 on MTEB-BR with 7.5M parameters**. It moves the benchmark's Pareto frontier: "
-              "no other model below 97M parameters scores higher.",
+        pitch="The flagship DoZero: **50.0 on MTEB-BR with 7.5M parameters**. Scored as one model (MaxSim on the search tasks), "
+              "no other model below 97M parameters scores higher; its single vector alone (48.7) also tops every earlier model below 97M.",
         pick="Pick it when you need one strong vector per text (any vector database, STS, dedup, classification), or the best search quality in the family.",
         ablation=[("KD teacher MoEdernColBERT-1.5M", "47.0"), ("KD teacher MoEdernColBERT-27M", "47.8"),
                   ("KD teacher MoEdernColBERT-115M", "47.4"), ("KD teacher Qwen3-8B cosines", "46.9"),
@@ -94,6 +94,8 @@ tags:
 - mteb-br
 - dozero
 datasets:
+- tardellirs/DoZero-Distill-PT
+- tardellirs/DoZero-Queries-PT
 - HuggingFaceFW/fineweb-2
 - PORTULAN/extraglue
 ---
@@ -126,6 +128,7 @@ def card(k):
 <img src="{LOGO}" alt="DoZero" width="820">
 <h3>Tiny Portuguese embeddings, trained <i>do zero</i> (from scratch).</h3>
 <p>{badges}</p>
+<p><a href="https://github.com/tardellirs/dozero-embed">Code</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">Distillation data</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT">Synthetic queries</a> · <a href="https://huggingface.co/spaces/MTEB-BR/leaderboard">MTEB-BR leaderboard</a></p>
 </div>
 
 **{m['repo'].split('/')[1]}** is a {m['params']}-parameter Portuguese embedding model with **two views from one encoder**:
@@ -196,7 +199,7 @@ print(emb @ emb.T)
 
 {onnx_section}## Results on MTEB-BR
 
-21 native Brazilian-Portuguese tasks (MTEB-BR, `por` v1), from the official leaderboard run. Macro = mean of the 7 task-type means. "Single model" routes the 8 search tasks to the multi-vector view and the other 13 to the single vector.
+21 native Brazilian-Portuguese tasks (MTEB-BR, `por` v1). Per-task scores are from the official leaderboard run, where the single vector is the full entry and the MaxSim view is listed among the retrieval-only models. Macro = mean of the 7 task-type means. "Single model" routes the 8 search tasks to the multi-vector view and the other 13 to the single vector.
 
 | Model | Params | Class | Clust | Multi | PairC | STS | Retr | Rerank | **Macro** |
 |---|---|---|---|---|---|---|---|---|---|
@@ -228,14 +231,17 @@ The architecture code is MoEdernBERT from VAGO Solutions (Apache-2.0). **No pret
 
 ## Training
 
-All model training ran on a single cloud GPU; the query generation used an API.
+All model training ran on a single cloud GPU; the query generation used an API. The full recipe, with exact commands, is in the
+[code repository](https://github.com/tardellirs/dozero-embed/blob/main/docs/RECIPE.md), and both training sets are public:
+[DoZero-Distill-PT](https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT) (stage 1) and
+[DoZero-Queries-PT](https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT) (stage 2).
 
 1. **Single-vector distillation** from Qwen/Qwen3-Embedding-8B, 12 epochs.
     - **Data:** 600k FineWeb-2 PT passages and 200k sentences, decontaminated against all 21 MTEB-BR sources (13-word shingles plus domain blocking).
     - **Losses:** 2·(1 − cos) to the teacher through a train-only projection, a relational KL, and 0.3 × MNRL on pairs.
     - **Result:** {m['stage1']} macro as a single vector.
 2. **Synthetic search queries.**
-    - **Generation:** ~480k queries for ~300k FineWeb-2 passages, written by Qwen4-35B-A3B (Apache-2.0). Each query is a question, a situation, keywords, or a topic.
+    - **Generation:** ~576k queries for ~300k FineWeb-2 passages, written by Qwen4-35B-A3B (Apache-2.0). Each query is a question, a situation, keywords, or a topic.
     - **Filtering:** a round-trip check with Qwen3-Embedding-8B keeps a query only if its passage ranks top-3 out of 600k.
     - **Decontamination:** against MTEB-BR queries, by exact match, 6-word shingles, and embedding similarity.
     - **Result:** ~431k pairs, each with hard negatives mined from the Qwen3 top-64.
@@ -249,7 +255,7 @@ All model training ran on a single cloud GPU; the query generation used an API.
 |---|---|
 {ab}
 
-{m['ablation_note']} Model selection used an external Portuguese dev set (tasks outside MTEB-BR), never MTEB-BR itself.
+{m['ablation_note']} Final checkpoints, teacher and data were chosen on an external Portuguese dev set (tasks outside MTEB-BR) and held-out synthetic queries; the base hyperparameters come from an earlier project tuned on MTEB-BR.
 
 ## Limitations
 

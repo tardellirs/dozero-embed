@@ -5,6 +5,8 @@
 
 <a href="https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M">DoZero-Embed-PT-7.5M</a> ·
 <a href="https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M">DoZero-Embed-PT-1.5M</a> ·
+<a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">DoZero-Distill-PT</a> ·
+<a href="https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT">DoZero-Queries-PT</a> ·
 <a href="https://huggingface.co/spaces/MTEB-BR/leaderboard">MTEB-BR leaderboard</a>
 </div>
 
@@ -89,6 +91,15 @@ synthetic queries (Qwen4-35B-A3B) ─┼─► round-trip filter + decontaminati
    MTEB-BR) and on held-out synthetic queries. The base hyperparameters come from an earlier project tuned on MTEB-BR.
 
 The full recipe, with the exact commands and arguments of the released models, is in **[docs/RECIPE.md](docs/RECIPE.md)**.
+
+## Data
+
+Both training sets are public, so you can skip the expensive steps (the 8B teacher and the LLM query generation):
+
+| Dataset | What | Used in |
+|---|---|---|
+| [DoZero-Distill-PT](https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT) | 600k passages + 200k sentences with Qwen3-Embedding-8B vectors, 117k pairs; decontaminated against MTEB-BR | stage 1 |
+| [DoZero-Queries-PT](https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT) | 430,892 synthetic query–passage pairs with 64 mined hard negatives each, plus a held-out dev split | stage 2 |
 
 ## Repository layout
 

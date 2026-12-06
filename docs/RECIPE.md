@@ -32,6 +32,10 @@ huggingface-cli download VAGOsolutions/SauerkrautLM-MoEdernColBERT-27M --local-d
 
 ## 1. Data and teacher vectors
 
+The output of this step is published as [DoZero-Distill-PT](https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT)
+(CPF numbers masked). To skip it, download that dataset into `data/`, renaming `teacher_sent/` to `sent_parts/` and
+`teacher/` to `teacher_parts/`. `teacher_pairs.py` still has to run for `data/qwen_pairs.npz`.
+
 ```bash
 # texts.jsonl: 600k FineWeb-2 por_Latn chunks of <= 100 words. pairs.jsonl: 117,495 pairs (ExtraGLUE pt-BR + FineWeb pseudo-pairs).
 # Both are decontaminated against every string of the 21 MTEB-BR sources (13-word shingles + blocked source domains).
@@ -75,6 +79,10 @@ The losses:
 the 1.5M.
 
 ## 4. Synthetic search queries
+
+The final pairs of this step (with negatives) are published as
+[DoZero-Queries-PT](https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT). Its `passage_id` and
+`hard_negative_ids` index `texts.jsonl` of DoZero-Distill-PT.
 
 There were two rounds of the same pipeline, a pilot (`p1`) and the main round (`r2`):
 - **Chunks:** 302,658 in total.
