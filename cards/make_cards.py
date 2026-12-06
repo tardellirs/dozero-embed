@@ -54,6 +54,8 @@ Both branches ship `onnx/model.onnx`, an fp32 export of the encoder whose output
 
 One query at a time (4 threads): {e[4]} ms with PyTorch, **{e[5]} ms with ONNX**. On Apple Silicon, PyTorch is the faster option (see the family table).
 
+**Since v1.1** the PyTorch code computes only the 2 selected experts per token on CPU when a call has ≥ 384 tokens, instead of all 8: **1.2–1.55× faster** for batches in an interleaved A/B test on Apple M2, with identical outputs (same MTEB-BR scores). The speed numbers above were measured before this change; single-query latency is unchanged.
+
 ```python
 import numpy as np, onnxruntime as ort
 from huggingface_hub import hf_hub_download

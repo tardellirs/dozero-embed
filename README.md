@@ -56,7 +56,9 @@ q = mv.encode_query(["Qual é a alíquota do ISS?"])
 d = mv.encode_document(["A alíquota do ISS varia de 2% a 5% conforme o município."])
 ```
 
-An ONNX export (`onnx/model.onnx`) is in both branches; see the model cards for an `onnxruntime` example.
+An ONNX export (`onnx/model.onnx`) is in both branches; see the model cards for an `onnxruntime` example. Since v1.1,
+PyTorch CPU inference computes only the 2 selected experts per token for batches (1.2–1.55× faster, identical outputs;
+see [CHANGELOG.md](CHANGELOG.md)).
 
 ## How the models were made
 
