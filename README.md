@@ -30,10 +30,10 @@ retrieval-only models); macro = mean of the 7 task-type means.
 
 | Model | Params | Single model* | Single vector only | Retrieval (MaxSim) | CPU, passages/s** |
 |---|---|---|---|---|---|
-| [DoZero-Embed-PT-1.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M) | 1.5M | 48.6 | 46.0 | 50.2 | 677 |
-| [DoZero-Embed-PT-7.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M) | 7.5M | **50.0** | **48.7** | **51.2** | 164 |
+| [DoZero-Embed-PT-1.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M) | 1.5M | 48.6 | 46.0 | 50.2 | 345 |
+| [DoZero-Embed-PT-7.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M) | 7.5M | **50.0** | **48.7** | **51.2** | 63 |
 
-<sub>*MaxSim view on the 8 search tasks, single vector on the other 13. **Apple M2, 4 threads, ~130-token passages.</sub>
+<sub>*MaxSim view on the 8 search tasks, single vector on the other 13. **AMD EPYC 7B12 cloud VM, 4 vCPUs, PyTorch v1.1, ~130-token passages, batch 32.</sub>
 
 Scored as one model (MaxSim on the search tasks), no other model below 97M parameters scores higher than DoZero. As a
 single vector only, the 7.5M (48.7) still tops every earlier model below 97M, and both models are on the leaderboard's
@@ -57,7 +57,7 @@ d = mv.encode_document(["A alíquota do ISS varia de 2% a 5% conforme o municíp
 ```
 
 An ONNX export (`onnx/model.onnx`) is in both branches; see the model cards for an `onnxruntime` example. Since v1.1,
-PyTorch CPU inference computes only the 2 selected experts per token for batches (1.2–1.55× faster, identical outputs;
+PyTorch CPU inference computes only the 2 selected experts per token for batches (~2× faster, identical outputs;
 see [CHANGELOG.md](CHANGELOG.md)).
 
 ## How the models were made

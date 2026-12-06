@@ -15,10 +15,10 @@ M = {
         macro="48.6", sv_macro="46.0",
         types=["65.0", "38.6", "22.7", "59.1", "59.5", "50.2", "45.0"], sv_search=["40.0", "36.8"],
         tasks=["43.4", "56.9", "19.6", "84.5", "46.6", "50.2", "39.5", "50.5"],
-        speed="677", latency="0.8", stage1="44.6", brtax="19.6",
-        epyc=("92", "126", "165", "207", "2.4", "1.4"),
+        speed="345", latency="1.5", stage1="44.6", brtax="19.6",
+        epyc=("226", "125", "345", "213", "2.4", "1.5", "1,760", "1,321"),
         pitch="The smallest DoZero: **48.6 on MTEB-BR with 1.5M parameters**. Scored as one model (MaxSim on the search tasks), "
-              "it beats every other model below 97M parameters except its 7.5M sibling, and it is ~4× faster than that sibling.",
+              "it beats every other model below 97M parameters except its 7.5M sibling, and it is ~5× faster than that sibling on CPU.",
         pick="Pick it for MaxSim search on CPU or small devices, or to index a lot of text fast.",
         ablation=[("Earlier recipe: 70k synthetic pairs, no hard negatives (different init)", "47.0"),
                   ("Same recipe, KD teacher MoEdernColBERT-1.5M", "48.5"),
@@ -30,8 +30,8 @@ M = {
         macro="50.0", sv_macro="48.7",
         types=["65.7", "39.7", "23.7", "61.4", "62.7", "51.2", "45.4"], sv_search=["46.2", "41.3"],
         tasks=["46.5", "56.1", "20.0", "84.7", "48.4", "51.5", "41.6", "49.1"],
-        speed="164", latency="2.9", stage1="46.8", brtax="20.0",
-        epyc=("19", "22", "33", "38", "9.5", "8.2"),
+        speed="63", latency="8.1", stage1="46.8", brtax="20.0",
+        epyc=("37", "21", "63", "40", "9.3", "8.1", "372", "294"),
         pitch="The flagship DoZero: **50.0 on MTEB-BR with 7.5M parameters**. Scored as one model (MaxSim on the search tasks), "
               "no other model below 97M parameters scores higher; its single vector alone (48.7) also tops every earlier model below 97M.",
         pick="Pick it when you need one strong vector per text (any vector database, STS, dedup, classification), or the best search quality in the family.",
@@ -45,16 +45,19 @@ M = {
 
 ONNX_SECTION = """## CPU speed and ONNX
 
-Both branches ship `onnx/model.onnx`, an fp32 export of the encoder whose outputs match PyTorch to 1e-5. Speed on a small x86 cloud VM (AMD EPYC 7B12, 4 vCPUs, 16 GB), ~130-token passages, batch 32, tokenization included:
+Speed on a small x86 cloud VM (AMD EPYC 7B12, 4 vCPUs, 16 GB), tokenization included:
 
-| Threads | PyTorch | ONNX Runtime |
+| Workload | PyTorch | ONNX Runtime |
 |---|---|---|
-| 1 | {e[0]} passages/s | **{e[1]} passages/s** |
-| 4 | {e[2]} passages/s | **{e[3]} passages/s** |
+| Passages (~130 tokens), batches of 32, 1 thread | **{e[0]} /s** | {e[1]} /s |
+| Passages (~130 tokens), batches of 32, 4 threads | **{e[2]} /s** | {e[3]} /s |
+| Queries, batches of 32, 4 threads | **{e[6]} /s** | {e[7]} /s |
+| One query at a time, 4 threads | {e[4]} ms | **{e[5]} ms** |
 
-One query at a time (4 threads): {e[4]} ms with PyTorch, **{e[5]} ms with ONNX**. On Apple Silicon, PyTorch is the faster option (see the family table).
-
-**Since v1.1** the PyTorch code computes only the 2 selected experts per token on CPU when a call has ≥ 384 tokens, instead of all 8: **1.2–1.55× faster** for batches in an interleaved A/B test on Apple M2, with identical outputs (same MTEB-BR scores). The speed numbers above were measured before this change; single-query latency is unchanged.
+- **Batches (indexing): use PyTorch.** On CPU, calls with ≥ 384 tokens compute only the 2 experts selected for each
+  token instead of all 8 (since v1.1). That is ~2× faster than v1.0 and faster than ONNX, with identical outputs.
+- **One query at a time: ONNX Runtime has the lowest latency.** Both branches ship `onnx/model.onnx`, an fp32 export of
+  the encoder whose outputs match PyTorch to 1e-5.
 
 ```python
 import numpy as np, onnxruntime as ort
@@ -117,7 +120,7 @@ def card(k):
     for kk in ("1.5M", "7.5M"):
         x = M[kk]
         name = f"**{x['repo'].split('/')[1]}** (this model)" if kk == k else f"[{x['repo'].split('/')[1]}](https://huggingface.co/{x['repo']})"
-        fam.append(f"| {name} | {x['params']} | {x['layers']} × {x['hidden']} | {x['active']} | {x['macro']} | {x['sv_macro']} | {x['speed']} texts/s |")
+        fam.append(f"| {name} | {x['params']} | {x['layers']} × {x['hidden']} | {x['active']} | {x['macro']} | {x['sv_macro']} | {x['speed']} |")
     badges = " ".join([
         badge("MTEB-BR", m["macro"], ACCENT), badge("params", m["params"], "555"), badge("language", "pt-BR", "555"),
         badge("license", "Apache-2.0", "555"), badge("trained", "from scratch", ACCENT),
@@ -145,7 +148,7 @@ def card(k):
 ## Highlights
 
 - **Trained from scratch.** Random init, no pretrained weights; a Portuguese 16k tokenizer; distilled from Qwen3-Embedding-8B.
-- **Tiny and fast.** {m['params']} parameters, about {m['active']} active per token (mixture-of-experts). On a laptop CPU it embeds ~{m['speed']} passages per second, ~{m['latency']} ms per query.
+- **Tiny and fast.** {m['params']} parameters, about {m['active']} active per token (mixture-of-experts). On a 4-vCPU cloud CPU it embeds ~{m['speed']} passages per second, and one query takes ~{m['latency']} ms.
 - **Search-grade quality.** Multi-vector retrieval nDCG@10 of {t[5]} on MTEB-BR, on par with multilingual-e5-small (118M, 50.7).
 - **One checkpoint, two views.** The same encoder serves late-interaction search and classic single-vector tasks.
 
@@ -155,11 +158,11 @@ def card(k):
 
 ## The DoZero family
 
-| Model | Params | Layers × hidden | Active / token | MTEB-BR | Single vector only | CPU speed* |
+| Model | Params | Layers × hidden | Active / token | MTEB-BR | Single vector only | CPU passages/s* |
 |---|---|---|---|---|---|---|
 {chr(10).join(fam)}
 
-<sub>*Apple M2, 4 threads, PyTorch fp32, ~130-token passages, batch 32. MTEB-BR = "single model" macro (see Results).</sub>
+<sub>*AMD EPYC 7B12 cloud VM, 4 vCPUs, PyTorch fp32 (v1.1), ~130-token passages, batch 32. MTEB-BR = "single model" macro (see Results).</sub>
 
 {m['pick']}
 

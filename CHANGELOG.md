@@ -4,7 +4,8 @@
 
 - **Faster CPU inference.** In PyTorch on CPU, a mixture-of-experts layer that gets a call with ≥ 384 tokens now computes
   only the 2 experts selected for each token, instead of all 8 (the grouped path, `_CPU_GRUPPIERT_MIN_TOKENS`).
-  - **Speed:** 1.2–1.55× faster for batches in an interleaved A/B test on Apple M2, for both models, with 1 and 4 threads.
+  - **Speed:** 1.6–2.2× faster for batches on an AMD EPYC 7B12 cloud VM (4 vCPUs), and 1.2–1.55× in an interleaved
+    A/B test on Apple M2, for both models, with 1 and 4 threads. For batches it is now faster than the ONNX export.
   - **Outputs:** identical. The MTEB-BR scores did not change on 7 tasks, single-vector and MaxSim, for both models.
   - **Unchanged:** single-query latency (the dense path is still used below 384 tokens), GPU inference, and the ONNX export
     (tracing always uses the dense path).
