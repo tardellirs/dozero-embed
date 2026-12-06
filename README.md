@@ -3,6 +3,7 @@
 
 <h3>Tiny Portuguese embedding models, trained <i>do zero</i> (from scratch).</h3>
 
+<a href="https://huggingface.co/spaces/tardellirs/DoZero">Live demo</a> ·
 <a href="https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M">DoZero-Embed-PT-7.5M</a> ·
 <a href="https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M">DoZero-Embed-PT-1.5M</a> ·
 <a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">DoZero-Distill-PT</a> ·

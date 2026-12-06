@@ -133,7 +133,7 @@ def card(k):
 <img src="{LOGO}" alt="DoZero" width="820">
 <h3>Tiny Portuguese embeddings, trained <i>do zero</i> (from scratch).</h3>
 <p>{badges}</p>
-<p><a href="https://github.com/tardellirs/dozero-embed">Code</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">Distillation data</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT">Synthetic queries</a> · <a href="https://huggingface.co/spaces/MTEB-BR/leaderboard">MTEB-BR leaderboard</a></p>
+<p><a href="https://huggingface.co/spaces/tardellirs/DoZero">Live demo</a> · <a href="https://github.com/tardellirs/dozero-embed">Code</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">Distillation data</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT">Synthetic queries</a> · <a href="https://huggingface.co/spaces/MTEB-BR/leaderboard">MTEB-BR leaderboard</a></p>
 </div>
 
 **{m['repo'].split('/')[1]}** is a {m['params']}-parameter Portuguese embedding model with **two views from one encoder**:
