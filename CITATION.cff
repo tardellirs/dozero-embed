@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use DoZero models, data or code, please cite it as below."
+title: "DoZero: Tiny Portuguese Embedding Models Trained from Scratch"
+type: software
+authors:
+  - family-names: Stekel
+    given-names: Tardelli Ronan Coelho
+version: 1.0.0
+date-released: 2026-12-06
+license: Apache-2.0
+repository-code: "https://github.com/tardellirs/dozero-embed"
+url: "https://huggingface.co/collections/tardellirs/dozero-tiny-portuguese-embeddings-6b15d36c1921e6cad792ff42"
+abstract: >-
+  DoZero is a family of very small Brazilian-Portuguese text-embedding models (1.5M and 7.5M parameters) trained from
+  random initialization, with a multi-vector (MaxSim) view for search and a single-vector view for everything else.
+  This repository holds the full training pipeline: decontaminated data, Qwen3-Embedding-8B distillation, synthetic
+  search queries with mined hard negatives, dual-view training, evaluation on MTEB-BR and export.
+keywords:
+  - text embeddings
+  - Portuguese
+  - Brazilian Portuguese
+  - late interaction
+  - ColBERT
+  - knowledge distillation
+  - mixture of experts
+  - MTEB-BR

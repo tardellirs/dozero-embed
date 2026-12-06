@@ -123,6 +123,11 @@ Python 3.12 and two environments: `requirements.txt` (data, stage 1, evaluation,
 (pylate, for stage 2). `mteb` is installed from the MTEB-BR pull request branch; see [docs/RECIPE.md](docs/RECIPE.md),
 section 0. All training ran on a single 48 GB GPU (A6000).
 
+## Resources
+
+- **Collection:** [DoZero on Hugging Face](https://huggingface.co/collections/tardellirs/dozero-tiny-portuguese-embeddings-6b15d36c1921e6cad792ff42) (models, datasets, leaderboard)
+- **Cite:** see `CITATION.cff` or the BibTeX below.
+
 ## License and credits
 
 Code and models: Apache-2.0 (see `LICENSE` and `NOTICE`).
