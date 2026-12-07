@@ -40,7 +40,7 @@ The patch was checked on Linux x86 (AMD EPYC) and macOS arm64 (Apple M2). It tou
 
 ```bash
 huggingface-cli download tardellirs/DoZero-Embed-PT-7.5M --revision single-vector --local-dir dz-7.5M
-python convert_dozero.py dz-7.5M DoZero-Embed-PT-7.5M-F16.gguf --outtype f16 --llama-cpp llama.cpp
+python convert_dozero.py dz-7.5M DoZero-Embed-PT-7.5M-F16.gguf --outtype f16 --llama-cpp llama.cpp   # needs ugm_charsmap.py next to it
 ./llama.cpp/build/bin/llama-quantize DoZero-Embed-PT-7.5M-F16.gguf DoZero-Embed-PT-7.5M-Q8_0.gguf Q8_0
 ```
 
@@ -75,8 +75,10 @@ Speed on a 4-vCPU AMD EPYC 7B12, in passages of ~130 tokens per second:
 
 ## Limits
 
-- **Tokenizer:** 3 of 1,212 real texts tokenize differently from Hugging Face. Two come from a quote normalization
-  (` `` ` and `''` → `"`), and one is a tie on a long repeated string. To be exact, replace those quotes before embedding.
+- **Tokenizer:** the converter writes a small `precompiled_charsmap` (`ugm_charsmap.py`) with the two quote rules of
+  the Hugging Face tokenizer (` `` ` and `''` → `"`) and Unicode whitespace. The GGUF then tokenizes 1,018 of 1,020 test
+  texts exactly like Hugging Face, including all 1,000 corpus passages. The two exceptions are the Turkish dotted `İ`
+  and a tie on a 300-character run of one letter.
 - **MaxSim view:** use `--pooling none` to get the per-token outputs. They match PyTorch, but the multi-vector view also
   needs the 128-d `1_Dense` projection from the main branch, which is not in the GGUF.
 - **Long inputs:** inputs longer than 512 tokens are not supported, which matches the model.

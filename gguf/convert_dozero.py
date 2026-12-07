@@ -71,6 +71,9 @@ w.add_add_bos_token(True); w.add_add_eos_token(True); w.add_add_sep_token(False)
 w.add_add_space_prefix(True)            # Metaspace prepend_scheme=always
 w.add_remove_extra_whitespaces(True)    # WhitespaceSplit
 w.add_normalizer_nfc(True); w.add_normalizer_lowercase(True)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ugm_charsmap import build_charsmap, dozero_mapping
+w.add_precompiled_charsmap(build_charsmap(dozero_mapping()))  # quote Replace rules + Unicode whitespace, as in tokenizer.json
 
 # ---- tensors
 ft = np.float32 if a.outtype == "f32" else np.float16

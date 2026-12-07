@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **GGUF tokenizer.** The converter now writes a `precompiled_charsmap` with the quote rules and Unicode whitespace of
+  the Hugging Face tokenizer. Exact tokenization rises to 1,018 of 1,020 test texts, including all 1,000 corpus
+  passages, and the GGUF files on the Hub were regenerated.
+
 ## v1.2.0 (2026-12-06)
 
 - **`dozero` package.** Install with `pip install git+https://github.com/tardellirs/dozero-embed`.
