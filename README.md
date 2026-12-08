@@ -123,7 +123,7 @@ Both training sets are public, so you can skip the expensive steps (the 8B teach
 | Dataset | What | Used in |
 |---|---|---|
 | [DoZero-Distill-PT](https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT) | 600k passages + 200k sentences with Qwen3-Embedding-8B vectors, 117k pairs; decontaminated against MTEB-BR | stage 1 |
-| [DoZero-Queries-PT](https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT) | 430,892 synthetic query–passage pairs with 64 mined hard negatives each, plus a held-out dev split | stage 2 |
+| [DoZero-Queries-PT](https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT) | 690,021 synthetic query–passage pairs with 64 mined hard negatives each (430,892 in `train` for the 1.5M/7.5M, 259,129 more in `train_r3` for the 37.5M), plus a held-out dev split | stage 2 |
 
 ## Repository layout
 
