@@ -61,7 +61,8 @@ Cosine to the sentence-transformers embeddings, single-vector view, on 400 texts
 - **Q4_K_M:** it agrees with PyTorch on the top-1 passage for only ~92% of queries, so it is not published.
 - **Your own check:** `check_parity.py` compares your own texts.
 
-Speed on a 4-vCPU AMD EPYC 7B12, in passages of ~130 tokens per second:
+Speed on a 4-vCPU AMD EPYC 7B12, in passages of ~130 tokens per second, all three backends in one earlier run with the bare
+encoder (the uniform benchmark in the main README, through sentence-transformers, gives 390 and 80 for PyTorch):
 
 | Setup | 1.5M | 7.5M |
 |---|---|---|
