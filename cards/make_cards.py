@@ -15,10 +15,11 @@ M = {
         macro="48.6", sv_macro="46.0",
         types=["65.0", "38.6", "22.7", "59.1", "59.5", "50.2", "45.0"], sv_search=["40.0", "36.8"],
         tasks=["43.4", "56.9", "19.6", "84.5", "46.6", "50.2", "39.5", "50.5"],
-        speed="345", latency="1.5", stage1="44.6", brtax="19.6",
-        epyc=("226", "125", "345", "213", "2.4", "1.5", "1,760", "1,321"),
+        speed="390", latency="2.4", stage1="44.6", brtax="19.6",
+        epyc=("**216**", "129", "**394**", "310", "2.4", "**1.7**", "**2,461**", "1,757"),
+        lat_note="**One query at a time: ONNX Runtime has the lowest latency** (1.7 ms).",
         pitch="The smallest DoZero: **48.6 on MTEB-BR with 1.5M parameters**. Scored as one model (MaxSim on the search tasks), "
-              "it beats every other model below 97M parameters except its 7.5M sibling, and it is ~5× faster than that sibling on CPU.",
+              "it beats every other model below 97M parameters except its larger DoZero siblings, and it is ~5× faster than the 7.5M on CPU.",
         pick="Pick it for MaxSim search on CPU or small devices, or to index a lot of text fast.",
         ablation=[("Earlier recipe: 70k synthetic pairs, no hard negatives (different init)", "47.0"),
                   ("Same recipe, KD teacher MoEdernColBERT-1.5M", "48.5"),
@@ -30,10 +31,11 @@ M = {
         macro="50.0", sv_macro="48.7",
         types=["65.7", "39.7", "23.7", "61.4", "62.7", "51.2", "45.4"], sv_search=["46.2", "41.3"],
         tasks=["46.5", "56.1", "20.0", "84.7", "48.4", "51.5", "41.6", "49.1"],
-        speed="63", latency="8.1", stage1="46.8", brtax="20.0",
-        epyc=("37", "21", "63", "40", "9.3", "8.1", "372", "294"),
+        speed="80", latency="8.5", stage1="46.8", brtax="20.0",
+        epyc=("**37**", "22", "**86**", "64", "**8.6**", "9.3", "**581**", "388"),
+        lat_note="**One query at a time: the two backends are close** (PyTorch 8.6 ms, ONNX Runtime 9.3 ms).",
         pitch="The flagship DoZero: **50.0 on MTEB-BR with 7.5M parameters**. Scored as one model (MaxSim on the search tasks), "
-              "no other model below 97M parameters scores higher; its single vector alone (48.7) also tops every earlier model below 97M.",
+              "no other model below 97M parameters scores higher except its 37.5M research-preview sibling; its single vector alone (48.7) also tops every earlier model below 97M.",
         pick="Pick it when you need one strong vector per text (any vector database, STS, dedup, classification), or the best search quality in the family.",
         ablation=[("KD teacher MoEdernColBERT-1.5M", "47.0"), ("KD teacher MoEdernColBERT-27M", "47.8"),
                   ("KD teacher MoEdernColBERT-115M", "47.4"), ("KD teacher Qwen3-8B cosines", "46.9"),
@@ -45,19 +47,20 @@ M = {
 
 ONNX_SECTION = """## CPU speed and ONNX
 
-Speed on a small x86 cloud VM (AMD EPYC 7B12, 4 vCPUs, 16 GB), tokenization included:
+Speed on an AMD EPYC 7B12 (4 cores), PyTorch 2.15 through sentence-transformers `encode` against ONNX Runtime 1.32,
+tokenization and mean pooling included, both backends in the same run (the family table above comes from a separate run
+with more models; run-to-run differences are about 5%):
 
 | Workload | PyTorch | ONNX Runtime |
 |---|---|---|
-| Passages (~130 tokens), batches of 32, 1 thread | **{e[0]} /s** | {e[1]} /s |
-| Passages (~130 tokens), batches of 32, 4 threads | **{e[2]} /s** | {e[3]} /s |
-| Queries, batches of 32, 4 threads | **{e[6]} /s** | {e[7]} /s |
-| One query at a time, 4 threads | {e[4]} ms | **{e[5]} ms** |
+| Passages (~130 tokens), batches of 32, 1 thread | {e[0]} /s | {e[1]} /s |
+| Passages (~130 tokens), batches of 32, 4 threads | {e[2]} /s | {e[3]} /s |
+| Queries, batches of 32, 4 threads | {e[6]} /s | {e[7]} /s |
+| One query at a time, 4 threads | {e[4]} ms | {e[5]} ms |
 
 - **Batches (indexing): use PyTorch.** On CPU, calls with ≥ 384 tokens compute only the 2 experts selected for each
-  token instead of all 8 (since v1.1). That is ~2× faster than v1.0 and faster than ONNX, with identical outputs.
-- **One query at a time: ONNX Runtime has the lowest latency.** Both branches ship `onnx/model.onnx`, an fp32 export of
-  the encoder whose outputs match PyTorch to 1e-5.
+  token instead of all 8 (since v1.1). That is ~2× faster than v1.0 and 1.3-1.7× faster than ONNX, with identical outputs.
+- {lat_note} Both branches ship `onnx/model.onnx`, an fp32 export of the encoder whose outputs match PyTorch to 1e-5.
 - **llama.cpp:** GGUF files (F16, Q8_0) are in [{repo_name}-GGUF](https://huggingface.co/{repo}-GGUF). They need a
   patched llama.cpp; the patch is on [GitHub](https://github.com/tardellirs/dozero-embed/tree/main/gguf).
 
@@ -123,12 +126,13 @@ def card(k):
         x = M[kk]
         name = f"**{x['repo'].split('/')[1]}** (this model)" if kk == k else f"[{x['repo'].split('/')[1]}](https://huggingface.co/{x['repo']})"
         fam.append(f"| {name} | {x['params']} | {x['layers']} × {x['hidden']} | {x['active']} | {x['macro']} | {x['sv_macro']} | {x['speed']} |")
+    fam.append("| [DoZero-Embed-PT-37.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-37.5M) (research preview) | 37.5M | 8 × 400 | ~9.7M | 51.1 | 49.2 | 30 |")
     badges = " ".join([
         badge("MTEB-BR", m["macro"], ACCENT), badge("params", m["params"], "555"), badge("language", "pt-BR", "555"),
         badge("license", "Apache-2.0", "555"), badge("trained", "from scratch", ACCENT),
     ])
     t = m["types"]
-    onnx_section = ONNX_SECTION.format(e=m['epyc'], repo=m['repo'], repo_name=m['repo'].split('/')[1])
+    onnx_section = ONNX_SECTION.format(e=m['epyc'], lat_note=m['lat_note'], repo=m['repo'], repo_name=m['repo'].split('/')[1])
     ab = "\n".join(f"| {a} | {b} |" for a, b in m["ablation"])
     return f"""{YAML}
 <div align="center">
@@ -150,7 +154,7 @@ def card(k):
 ## Highlights
 
 - **Trained from scratch.** Random init, no pretrained weights; a Portuguese 16k tokenizer; distilled from Qwen3-Embedding-8B.
-- **Tiny and fast.** {m['params']} parameters, about {m['active']} active per token (mixture-of-experts). On a 4-vCPU cloud CPU it embeds ~{m['speed']} passages per second, and one query takes ~{m['latency']} ms.
+- **Tiny and fast.** {m['params']} parameters, about {m['active']} active per token (mixture-of-experts). On 4 CPU cores it embeds ~{m['speed']} passages per second, and one query takes ~{m['latency']} ms.
 - **Search-grade quality.** Multi-vector retrieval nDCG@10 of {t[5]} on MTEB-BR, on par with multilingual-e5-small (118M, 50.7).
 - **One checkpoint, two views.** The same encoder serves late-interaction search and classic single-vector tasks.
 
@@ -164,7 +168,7 @@ def card(k):
 |---|---|---|---|---|---|---|
 {chr(10).join(fam)}
 
-<sub>*AMD EPYC 7B12 cloud VM, 4 vCPUs, PyTorch fp32 (v1.1), ~130-token passages, batch 32. MTEB-BR = "single model" macro (see Results).</sub>
+<sub>*One run for the three models: AMD EPYC 7B12, 4 cores, PyTorch 2.15 fp32 through sentence-transformers `encode` (tokenization and pooling included), ~130-token passages, batch 32; multilingual-e5-small does 22/s on the same machine. MTEB-BR = "single model" macro (see Results). The 37.5M is a research preview: +1.1 over the 7.5M at 2.6× the CPU cost.</sub>
 
 {m['pick']}
 
@@ -228,6 +232,7 @@ print(emb @ emb.T)
 | **This model** (single model) | **{m['params']}** | {t[0]} | {t[1]} | {t[2]} | {t[3]} | {t[4]} | **{t[5]}** | **{t[6]}** | **{m['macro']}** |
 | This model, single vector only | {m['params']} | {t[0]} | {t[1]} | {t[2]} | {t[3]} | {t[4]} | {m['sv_search'][0]} | {m['sv_search'][1]} | {m['sv_macro']} |
 | {o['repo'].split('/')[1]} (single model) | {o['params']} | {o['types'][0]} | {o['types'][1]} | {o['types'][2]} | {o['types'][3]} | {o['types'][4]} | {o['types'][5]} | {o['types'][6]} | {o['macro']} |
+| DoZero-Embed-PT-37.5M (single model, research preview) | 37.5M | 66.4 | 41.5 | 23.9 | 61.6 | 63.0 | 53.1 | 47.8 | 51.1 |
 | blink-latin-26M | 26.5M | | | | | | | | 47.9 |
 | e5-small-v2 | 33M | | | | | | | | 45.9 |
 | snowflake-arctic-embed-s | 33M | | | | | | | | 45.0 |

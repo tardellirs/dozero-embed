@@ -1,5 +1,6 @@
 """Pareto frontier on MTEB-BR (macro vs. parameters, log x), before and after adding DoZero.
-Data: the public leaderboard export (MTEB-BR/mteb-pt-results, leaderboard/data.json), open models with a known size.
+Data: the live leaderboard export (mteb-br-leaderboard/src/data.json), open models with a known size,
+minus the two vocabulary-pruned models removed from the board on 2026-12-06.
 Usage: make_pareto.py OUT.png [DATA_JSON]"""
 import json, sys
 import numpy as np
@@ -8,12 +9,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 out = sys.argv[1]
-data = sys.argv[2] if len(sys.argv) > 2 else __import__("huggingface_hub").hf_hub_download("MTEB-BR/mteb-pt-results", "leaderboard/data.json", repo_type="dataset")
+data = sys.argv[2] if len(sys.argv) > 2 else "/Users/tardelli/Workplace/mteb-br-leaderboard/src/data.json"
 ACC, ACC_SOFT, INK, MUTED, GRID, DOT = "#0A8F4A", "#0A8F4A", "#111827", "#6b7280", "#e5e7eb", "#b8bec6"
+DROP = {"alphaedge-ai/multilingual-e5-small-por-32768", "alphaedge-ai/granite-embedding-107m-por-32768"}
 d = json.load(open(data))
 pts = [(m["params"] / 1e6, 100 * m["agg"]["macro"]["value"], m["name"]) for m in d["models"]
-       if m["open"] and m["params"] and not m["id"].startswith("tardellirs/DoZero")]
-OURS = [(1.502, 48.599, "DoZero 1.5M"), (7.545, 49.976, "DoZero 7.5M")]  # official leaderboard run, 2026-12-06
+       if m["open"] and m["params"] and m["id"] not in DROP and not m["id"].startswith("tardellirs/DoZero")]
+OURS = [(1.502, 48.599, "DoZero 1.5M"), (7.545, 49.976, "DoZero 7.5M"), (37.589, 51.0501, "DoZero 37.5M")]  # official leaderboard runs, 2026-12-06/08
 
 
 def frontier(P):
@@ -57,6 +59,10 @@ ax.scatter([p[0] for p in after if not p[2].startswith("DoZero")], [p[1] for p i
            s=30, color="#8b929b", edgecolor="white", linewidth=1, zorder=4)
 ax.scatter([p[0] for p in OURS], [p[1] for p in OURS], s=150, color=ACC, edgecolor="white", linewidth=2.2, zorder=6)
 for x, y, n in OURS:
+    if n.endswith("37.5M"):  # crowded area: label up-left with a leader line
+        ax.text(x * 1.12, y + 0.35, f"{n}: {y:.1f} (preview)", ha="left", va="bottom", fontsize=9.6, fontweight="bold",
+                color=INK, zorder=7, path_effects=HALO)
+        continue
     ax.annotate(f"{n}\n{y:.1f}", (x, y), xytext=(x, y + 2.0), ha="center", va="bottom", fontsize=10.5,
                 fontweight="bold", color=INK, zorder=7, linespacing=1.15)
 
@@ -109,7 +115,7 @@ fig.text(0.065, 0.918, "Best macro score reachable at each model size. Below 97M
          "it replaces all 8 earlier frontier models.", fontsize=9.6, color=MUTED, ha="left")
 ax.legend(loc="lower right", frameon=False, fontsize=9, labelcolor=MUTED, handletextpad=0.5)
 fig.text(0.065, 0.012, "DoZero scored as one model: MaxSim view on the 8 search tasks, single vector on the other 13.\n"
-         "Single vector alone: 48.7 (7.5M) and 46.0 (1.5M); the 7.5M still tops every earlier model below 97M.", fontsize=7.8, color=MUTED, ha="left")
+         "Single vector alone: 49.2 (37.5M), 48.7 (7.5M) and 46.0 (1.5M); the 7.5M alone still tops every earlier model below 97M.", fontsize=7.8, color=MUTED, ha="left")
 fig.subplots_adjust(left=0.065, right=0.985, top=0.865, bottom=0.15)
 fig.savefig(out, facecolor="white")
 print("wrote", out, "| before:", [p[2] for p in before if p[0] < 97], "| after:", [p[2] for p in after])
