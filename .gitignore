@@ -20,3 +20,4 @@ results/
 cards/README_*.md
 cards/preview_*.html
 logs/
+uv.lock
