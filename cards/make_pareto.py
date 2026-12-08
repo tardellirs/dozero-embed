@@ -1,6 +1,5 @@
 """Pareto frontier on MTEB-BR (macro vs. parameters, log x), before and after adding DoZero.
-Data: the live leaderboard export (mteb-br-leaderboard/src/data.json), open models with a known size,
-minus the two vocabulary-pruned models removed from the board on 2026-12-06.
+Data: the public leaderboard export (MTEB-BR/mteb-pt-results, leaderboard/data.json), open models with a known size.
 Usage: make_pareto.py OUT.png [DATA_JSON]"""
 import json, sys
 import numpy as np
@@ -9,12 +8,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 out = sys.argv[1]
-data = sys.argv[2] if len(sys.argv) > 2 else "/Users/tardelli/Workplace/mteb-br-leaderboard/src/data.json"
+data = sys.argv[2] if len(sys.argv) > 2 else __import__("huggingface_hub").hf_hub_download("MTEB-BR/mteb-pt-results", "leaderboard/data.json", repo_type="dataset")
 ACC, ACC_SOFT, INK, MUTED, GRID, DOT = "#0A8F4A", "#0A8F4A", "#111827", "#6b7280", "#e5e7eb", "#b8bec6"
-DROP = {"alphaedge-ai/multilingual-e5-small-por-32768", "alphaedge-ai/granite-embedding-107m-por-32768"}
 d = json.load(open(data))
 pts = [(m["params"] / 1e6, 100 * m["agg"]["macro"]["value"], m["name"]) for m in d["models"]
-       if m["open"] and m["params"] and m["id"] not in DROP and not m["id"].startswith("tardellirs/DoZero")]
+       if m["open"] and m["params"] and not m["id"].startswith("tardellirs/DoZero")]
 OURS = [(1.502, 48.599, "DoZero 1.5M"), (7.545, 49.976, "DoZero 7.5M"), (37.589, 51.0501, "DoZero 37.5M")]  # official leaderboard runs, 2026-12-06/08
 
 
@@ -59,7 +57,7 @@ ax.scatter([p[0] for p in after if not p[2].startswith("DoZero")], [p[1] for p i
            s=30, color="#8b929b", edgecolor="white", linewidth=1, zorder=4)
 ax.scatter([p[0] for p in OURS], [p[1] for p in OURS], s=150, color=ACC, edgecolor="white", linewidth=2.2, zorder=6)
 for x, y, n in OURS:
-    if n.endswith("37.5M"):  # crowded area: label up-left with a leader line
+    if n.endswith("37.5M"):  # crowded area: compact inline label
         ax.text(x * 1.12, y + 0.35, f"{n}: {y:.1f} (preview)", ha="left", va="bottom", fontsize=9.6, fontweight="bold",
                 color=INK, zorder=7, path_effects=HALO)
         continue
