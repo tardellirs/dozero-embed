@@ -31,14 +31,16 @@ retrieval-only models); macro = mean of the 7 task-type means.
 
 | Model | Params | Single model* | Single vector only | Retrieval (MaxSim) | CPU, passages/s** |
 |---|---|---|---|---|---|
-| [DoZero-Embed-PT-1.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M) | 1.5M | 48.6 | 46.0 | 50.2 | 345 |
-| [DoZero-Embed-PT-7.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M) | 7.5M | **50.0** | **48.7** | **51.2** | 63 |
+| [DoZero-Embed-PT-1.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M) | 1.5M | 48.6 | 46.0 | 50.2 | 390 |
+| [DoZero-Embed-PT-7.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M) | 7.5M | **50.0** | **48.7** | 51.2 | 80 |
+| [DoZero-Embed-PT-37.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-37.5M) (research preview) | 37.5M | 51.1 | 49.2 | **53.1** | 30 |
 
-<sub>*MaxSim view on the 8 search tasks, single vector on the other 13. **AMD EPYC 7B12 cloud VM, 4 vCPUs, PyTorch v1.1, ~130-token passages, batch 32.</sub>
+<sub>*MaxSim view on the 8 search tasks, single vector on the other 13. **One run for all models: AMD EPYC 7B12, 4 cores, PyTorch 2.15 through sentence-transformers `encode` (tokenization and pooling included), ~130-token passages, batch 32; multilingual-e5-small does 22/s on the same machine.</sub>
 
 Scored as one model (MaxSim on the search tasks), no other model below 97M parameters scores higher than DoZero. As a
-single vector only, the 7.5M (48.7) still tops every earlier model below 97M, and both models are on the leaderboard's
-size-vs-quality Pareto frontier.
+single vector only, the 7.5M (48.7) still tops every earlier model below 97M, and all three models are on the leaderboard's
+size-vs-quality Pareto frontier. The 37.5M is a research preview: 5× the parameters of the 7.5M buy only +1.1, at
+2.6× the CPU cost, so the 7.5M remains the recommended model.
 
 <div align="center"><img src="cards/assets/mteb_br_pareto.png" alt="MTEB-BR Pareto frontier before and after DoZero" width="760"></div>
 
