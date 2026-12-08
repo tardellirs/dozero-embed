@@ -53,7 +53,7 @@ pip install git+https://github.com/tardellirs/dozero-embed
 ```python
 from dozero import DoZero
 
-m = DoZero("7.5M")   # or "1.5M"
+m = DoZero("7.5M")   # or "1.5M", "37.5M"
 m.similarity("O Banco Central manteve a taxa Selic.", "A taxa básica de juros não mudou.")
 m.search("onde tomar vacina contra gripe", ["A vacina da gripe está nos postos de saúde.", "O time venceu no domingo."], top_k=1)
 ```

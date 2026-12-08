@@ -1,6 +1,6 @@
 # dozero-embed
 
-Tiny Portuguese embedding models (1.5M and 7.5M parameters), trained from scratch. They run fast on a CPU.
+Tiny Portuguese embedding models (1.5M and 7.5M parameters, plus a 37.5M research preview), trained from scratch. They run fast on a CPU.
 
 ```bash
 pip install git+https://github.com/tardellirs/dozero-embed
@@ -12,7 +12,7 @@ On Linux without a GPU, first install the small CPU build of PyTorch:
 ```python
 from dozero import DoZero
 
-m = DoZero("7.5M")   # or "1.5M": ~5x faster, a bit less accurate
+m = DoZero("7.5M")   # or "1.5M": ~5x faster, a bit less accurate; "37.5M": +1.1 MTEB-BR, ~2.6x slower
 
 # similarity of two texts
 m.similarity("O Banco Central manteve a Selic.", "A taxa básica de juros não mudou.")   # -> 0.36

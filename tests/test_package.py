@@ -13,6 +13,7 @@ DOCS = ["A vacina da gripe está disponível nos postos de saúde.",
 def test_resolve():
     assert _resolve("1.5M") == MODELS["1.5M"] and _resolve("7.5m") == MODELS["7.5M"]
     assert _resolve("DoZero-Embed-PT-1.5M") == MODELS["1.5M"] and _resolve(MODELS["7.5M"]) == MODELS["7.5M"]
+    assert _resolve("37.5M") == MODELS["37.5M"] and _resolve("37.5") == MODELS["37.5M"] and _resolve("7.5") == MODELS["7.5M"]
 
 
 def test_all():

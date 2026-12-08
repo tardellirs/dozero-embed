@@ -29,10 +29,10 @@ def _read_lines(path: str) -> list[str]:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="dozero", description="DoZero: tiny Portuguese embeddings (1.5M / 7.5M parameters).")
+    ap = argparse.ArgumentParser(prog="dozero", description="DoZero: tiny Portuguese embeddings (1.5M / 7.5M / 37.5M parameters).")
     from . import __version__
     ap.add_argument("--version", action="version", version=f"dozero {__version__}")
-    ap.add_argument("--model", default="7.5M", help='"7.5M" (default), "1.5M", a repo id or a local directory')
+    ap.add_argument("--model", default="7.5M", help='"7.5M" (default), "1.5M", "37.5M" (research preview), a repo id or a local directory')
     # --model is accepted before or after the subcommand
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--model", default=argparse.SUPPRESS, help=argparse.SUPPRESS)

@@ -18,6 +18,7 @@ import torch
 MODELS = {
     "1.5M": "tardellirs/DoZero-Embed-PT-1.5M",
     "7.5M": "tardellirs/DoZero-Embed-PT-7.5M",
+    "37.5M": "tardellirs/DoZero-Embed-PT-37.5M",  # research preview: +1.1 MTEB-BR over the 7.5M at ~2.6x the CPU cost
 }
 VIEWS = ("maxsim", "single")
 
@@ -141,7 +142,7 @@ class DoZero:
     """A DoZero model with both views.
 
     >>> from dozero import DoZero
-    >>> m = DoZero("1.5M")                                   # or "7.5M" (default)
+    >>> m = DoZero("1.5M")                                   # or "7.5M" (default), "37.5M"
     >>> m.similarity("O Banco Central manteve a Selic.", "A taxa de juros não mudou.")
     >>> m.search("como renovar o passaporte?", ["texto 1", "texto 2"], top_k=1)
     """

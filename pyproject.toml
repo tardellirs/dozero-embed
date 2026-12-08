@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dozero-embed"
-version = "1.2.0"
+version = "1.3.0"
 description = "DoZero: tiny Portuguese embedding models (1.5M / 7.5M parameters) trained from scratch, with MaxSim and single-vector views"
 readme = "PACKAGE.md"
 license = "Apache-2.0"
