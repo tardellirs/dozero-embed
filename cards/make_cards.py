@@ -13,7 +13,7 @@ M = {
     "1.5M": dict(
         repo=f"{ORG}/DoZero-Embed-PT-1.5M", params="1.5M", layers=2, hidden=128, hashp=32, active="0.9M", sv_dim=128,
         macro="48.6", sv_macro="46.0",
-        types=["65.0", "38.6", "22.7", "59.1", "59.5", "50.2", "45.0"], sv_search=["40.0", "36.8"],
+        types=["65.0", "38.6", "22.8", "59.1", "59.5", "50.2", "45.0"], sv_search=["40.0", "36.8"],
         tasks=["43.4", "56.9", "19.6", "84.5", "46.6", "50.2", "39.5", "50.5"],
         speed="390", latency="2.4", stage1="44.6", brtax="19.6",
         epyc=("**216**", "129", "**394**", "310", "2.4", "**1.7**", "**2,461**", "1,757"),
@@ -126,7 +126,7 @@ def card(k):
         x = M[kk]
         name = f"**{x['repo'].split('/')[1]}** (this model)" if kk == k else f"[{x['repo'].split('/')[1]}](https://huggingface.co/{x['repo']})"
         fam.append(f"| {name} | {x['params']} | {x['layers']} × {x['hidden']} | {x['active']} | {x['macro']} | {x['sv_macro']} | {x['speed']} |")
-    fam.append("| [DoZero-Embed-PT-37.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-37.5M) (research preview) | 37.5M | 8 × 400 | ~9.7M | 51.1 | 49.2 | 30 |")
+    fam.append("| [DoZero-Embed-PT-37.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-37.5M) (research preview) | 37.5M | 8 × 400 | ~10.7M | 51.1 | 49.2 | 30 |")
     badges = " ".join([
         badge("MTEB-BR", m["macro"], ACCENT), badge("params", m["params"], "555"), badge("language", "pt-BR", "555"),
         badge("license", "Apache-2.0", "555"), badge("trained", "from scratch", ACCENT),

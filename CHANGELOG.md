@@ -4,7 +4,7 @@
 
 - **DoZero-Embed-PT-37.5M (research preview).** `DoZero("37.5M")` loads
   [tardellirs/DoZero-Embed-PT-37.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-37.5M): 8 layers × 400, 16
-  experts × 200 (top-2), ~9.7M active parameters. MTEB-BR 51.1 as one model (49.2 single vector; MaxSim retrieval 53.1,
+  experts × 200 (top-2), ~10.7M active parameters. MTEB-BR 51.1 as one model (49.2 single vector; MaxSim retrieval 53.1,
   reranking 47.8), +1.1 over the 7.5M at ~2.6× its CPU cost, so the 7.5M stays the recommended model. It is on the
   MTEB-BR leaderboard (official run, 2026-12-08).
 - **Uniform CPU benchmark.** All models measured in one run through sentence-transformers `encode` (tokenization and
