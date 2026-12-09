@@ -112,6 +112,11 @@ datasets:
 """
 
 
+ARXIV = "https://arxiv.org/abs/2612.13444"
+ARXIV_BADGE = (f'<a href="{ARXIV}"><img alt="arXiv: 2612.13444" src="https://img.shields.io/badge/arXiv-2612.13444-B31B1B?style=flat-square" '
+               'style="display: inline-block; vertical-align: middle; margin: 2px;"/></a>')
+
+
 def badge(label, msg, color):
     q = lambda s: s.replace("-", "--").replace("_", "__").replace(" ", "%20")
     return (f'<img alt="{label}: {msg}" src="https://img.shields.io/badge/{q(label)}-{q(msg)}-{color}?style=flat-square" '
@@ -129,7 +134,7 @@ def card(k):
     fam.append("| [DoZero-Embed-PT-37.5M](https://huggingface.co/tardellirs/DoZero-Embed-PT-37.5M) (research preview) | 37.5M | 8 × 400 | ~10.7M | 51.1 | 49.2 | 30 |")
     badges = " ".join([
         badge("MTEB-BR", m["macro"], ACCENT), badge("params", m["params"], "555"), badge("language", "pt-BR", "555"),
-        badge("license", "Apache-2.0", "555"), badge("trained", "from scratch", ACCENT),
+        badge("license", "Apache-2.0", "555"), badge("trained", "from scratch", ACCENT), ARXIV_BADGE,
     ])
     t = m["types"]
     onnx_section = ONNX_SECTION.format(e=m['epyc'], lat_note=m['lat_note'], repo=m['repo'], repo_name=m['repo'].split('/')[1])
@@ -139,7 +144,7 @@ def card(k):
 <img src="{LOGO}" alt="DoZero" width="820">
 <h3>Tiny Portuguese embeddings, trained <i>do zero</i> (from scratch).</h3>
 <p>{badges}</p>
-<p><a href="https://huggingface.co/spaces/tardellirs/DoZero">Live demo</a> · <a href="https://github.com/tardellirs/dozero-embed">Code</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">Distillation data</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT">Synthetic queries</a> · <a href="https://huggingface.co/spaces/MTEB-BR/leaderboard">MTEB-BR leaderboard</a></p>
+<p><a href="https://arxiv.org/abs/2612.13444">Paper</a> · <a href="https://huggingface.co/spaces/tardellirs/DoZero">Live demo</a> · <a href="https://github.com/tardellirs/dozero-embed">Code</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Distill-PT">Distillation data</a> · <a href="https://huggingface.co/datasets/tardellirs/DoZero-Queries-PT">Synthetic queries</a> · <a href="https://huggingface.co/spaces/MTEB-BR/leaderboard">MTEB-BR leaderboard</a></p>
 </div>
 
 **{m['repo'].split('/')[1]}** is a {m['params']}-parameter Portuguese embedding model with **two views from one encoder**:
@@ -303,10 +308,13 @@ Apache-2.0.
 
 ```bibtex
 @misc{{dozero2026,
-  title  = {{DoZero: Tiny Portuguese Embedding Models Trained from Scratch}},
-  author = {{Tardelli Ronan Coelho Stekel}},
-  year   = {{2026}},
-  url    = {{https://huggingface.co/{m['repo']}}}
+  title         = {{DoZero: Tiny Portuguese Embedding Models Trained from Scratch}},
+  author        = {{Tardelli Ronan Coelho Stekel}},
+  year          = {{2026}},
+  eprint        = {{2612.13444}},
+  archivePrefix = {{arXiv}},
+  primaryClass  = {{cs.CL}},
+  url           = {{https://arxiv.org/abs/2612.13444}}
 }}
 ```
 """

@@ -3,6 +3,7 @@
 
 <h3>Tiny Portuguese embedding models, trained <i>do zero</i> (from scratch).</h3>
 
+<a href="https://arxiv.org/abs/2612.13444">Paper (arXiv)</a> ·
 <a href="https://huggingface.co/spaces/tardellirs/DoZero">Live demo</a> ·
 <a href="https://huggingface.co/tardellirs/DoZero-Embed-PT-7.5M">DoZero-Embed-PT-7.5M</a> ·
 <a href="https://huggingface.co/tardellirs/DoZero-Embed-PT-1.5M">DoZero-Embed-PT-1.5M</a> ·
@@ -151,6 +152,7 @@ section 0. All training ran on a single 48 GB GPU (A6000).
 
 ## Resources
 
+- **Paper:** [arXiv:2612.13444](https://arxiv.org/abs/2612.13444) (also as [HTML](https://arxiv.org/html/2612.13444v1))
 - **Collection:** [DoZero on Hugging Face](https://huggingface.co/collections/tardellirs/dozero-tiny-portuguese-embeddings-6b15d36c1921e6cad792ff42) (models, datasets, leaderboard)
 - **Cite:** see `CITATION.cff` or the BibTeX below.
 
@@ -165,9 +167,12 @@ Code and models: Apache-2.0 (see `LICENSE` and `NOTICE`).
 
 ```bibtex
 @misc{dozero2026,
-  title  = {DoZero: Tiny Portuguese Embedding Models Trained from Scratch},
-  author = {Tardelli Ronan Coelho Stekel},
-  year   = {2026},
-  url    = {https://github.com/tardellirs/dozero-embed}
+  title         = {DoZero: Tiny Portuguese Embedding Models Trained from Scratch},
+  author        = {Tardelli Ronan Coelho Stekel},
+  year          = {2026},
+  eprint        = {2612.13444},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.13444}
 }
 ```
